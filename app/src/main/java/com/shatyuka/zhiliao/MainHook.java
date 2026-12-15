@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.widget.Toast;
 
 import com.shatyuka.zhiliao.hooks.LaunchAd;
@@ -12,7 +13,13 @@ import com.shatyuka.zhiliao.xposed.XC_MethodHook;
 import com.shatyuka.zhiliao.xposed.XposedBridge;
 import com.shatyuka.zhiliao.xposed.XposedHelpers;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import io.github.libxposed.api.XposedModule;
 import io.github.libxposed.api.XposedModuleInterface;
@@ -72,7 +79,7 @@ public final class MainHook extends XposedModule {
                         startupApplication = application;
                         Helper.context = application;
                         try {
-                            Helper.initCompatibility(getRemotePreferences("zhiliao_preferences"));
+                            Helper.initCompatibility(resolvePreferences(application, getRemotePreferences("zhiliao_preferences")));
                             // Ad tasks can run inside Application.onCreate. Only the narrowly
                             // scoped startup hooks go here; DexKit and the rest stay after it.
                             LaunchAd.hookStartupWork(classLoader);
@@ -90,7 +97,7 @@ public final class MainHook extends XposedModule {
                         registerRestartReceiver(application);
                         try {
                             if (Helper.packageInfo == null)
-                                Helper.initCompatibility(getRemotePreferences("zhiliao_preferences"));
+                                Helper.initCompatibility(resolvePreferences(application, getRemotePreferences("zhiliao_preferences")));
                             if (!Helper.init(classLoader)) {
                                 Helper.toast("初始化失败，当前知乎版本可能暂不受支持："
                                         + Helper.packageInfo.versionName, Toast.LENGTH_SHORT);
@@ -106,6 +113,46 @@ public final class MainHook extends XposedModule {
                 });
     }
 
+    private SharedPreferences resolvePreferences(Application application, SharedPreferences remotePrefs) {
+        if (isEmbeddedLspatchMode(application)) {
+            boolean empty = true;
+            if (remotePrefs != null) {
+                try {
+                    Map<String, ?> all = remotePrefs.getAll();
+                    empty = (all == null || all.isEmpty());
+                } catch (Throwable ignored) {
+                }
+            }
+            if (empty) {
+                XposedBridge.log("[Zhiliao] Embedded LSPatch mode detected; applying built-in presets");
+                return new EmbeddedDefaultPreferences(remotePrefs);
+            }
+        }
+        return remotePrefs;
+    }
+
+    private boolean isEmbeddedLspatchMode(Application application) {
+        if (application != null) {
+            try (InputStream is = application.getAssets().open("lspatch/config.json")) {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[1024];
+                int n;
+                while ((n = is.read(buf)) > 0) {
+                    bos.write(buf, 0, n);
+                }
+                JSONObject cfg = new JSONObject(bos.toString(StandardCharsets.UTF_8.name()));
+                return !cfg.optBoolean("useManager", false);
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            String src = getModuleApplicationInfo() != null ? getModuleApplicationInfo().sourceDir : null;
+            return src != null && src.contains("/lspatch/");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private void registerRestartReceiver(Application application) {
         if (restartReceiver != null) return;
         restartReceiver = new BroadcastReceiver() {
@@ -114,9 +161,12 @@ public final class MainHook extends XposedModule {
                     Helper.doRestart(context);
             }
         };
-        IntentFilter filter = new IntentFilter(Helper.ACTION_RESTART_ZHIHU);
-        application.registerReceiver(restartReceiver, filter, Helper.RESTART_PERMISSION,
-                null, Context.RECEIVER_EXPORTED);
+        try {
+            IntentFilter filter = new IntentFilter(Helper.ACTION_RESTART_ZHIHU);
+            application.registerReceiver(restartReceiver, filter, Helper.RESTART_PERMISSION,
+                    null, Context.RECEIVER_EXPORTED);
+        } catch (Throwable ignored) {
+        }
     }
 
     private void hookAllowXposedMarker() {

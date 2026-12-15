@@ -1,18 +1,18 @@
 {
     "schemaVersion": 1,
-    "versionCode": 2026121502,
-    "versionName": "26.12.15-custom.2",
-    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+    "versionCode": 2026121503,
+    "versionName": "26.12.15-custom.3",
+    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk",
     "urls": [
-        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
-        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
-        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
-        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
-        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
-        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
-        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk"
+        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk",
+        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk",
+        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk",
+        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk",
+        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk",
+        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk",
+        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.3/Zhiliao_26.12.15-custom.3.apk"
     ],
-    "sha256": "98407dbda2f54898cd27b5553caf44cbe511c77a08fac0769c89f6ca6bfacfdb",
-    "changelog": "## 26.12.15-custom.2\n\n- 修复 XposedBridge 沿父类链 Hook 缺少实例类型守卫导致知乎 11.19.0 账号 json/people 损坏、「我的」页异常及冷启掉登录问题\n- 修复 Vector 只读 RemotePreferences 下 DexResolver 缓存写入异常及 R8 混淆 Hook 类名问题\n- 新增屏蔽关注页「发现好友」与首页顶部右侧「听」按钮（保留「频道编辑」）\n- 新增屏蔽推荐页顶部焦点活动横幅（AdFocusData / AdFocusView）与浮窗推广通知\n- 新增屏蔽热榜页顶部热门话题条、旧版四图标栏（知乎日报/每周必看/活动广场）及「辟谣专区」\n- 新增屏蔽「我的」页横向服务区中的「开通盐选会员」「开通知识会员」「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」\n- 新增屏蔽评论区「评论氛围满意度」问卷卡片与消息页「开启私信通知」等推送引导弹窗\n- 加固 CustomFilter 空指针防护并优化云配置版本提示\n",
-    "publishedAt": "2026-12-15T21:48:00Z"
+    "sha256": "214f199c692f5836c7530f7a198c32d86ff7a603c13fd9df55bb8b1149b88ea0",
+    "changelog": "## 26.12.15-custom.3\n\n- 新增 LSPatch 1.2 (API 102) 非 Root 嵌入式开箱默认生效预设（EmbeddedDefaultPreferences），单装免 Root 内嵌一体包无需额外管理器即可自动开启全套去广告与界面净化\n- 强化 MainHook 广播注册异常保护以兼容无独立模块 App 的免 Root 环境\n- 完整继承 custom.2 全部修复与 11.19.0 精准净化：修复 XposedBridge 父类串台与 DexResolver 只读缓存、移除左右滑切回答、隐藏下一个回答按钮、屏蔽推荐页焦点横幅、热榜话题条/四图标栏/辟谣专区、关注页发现好友、顶部听按钮、我的页会员/社交星系/圈子广场（保留最近浏览/我的书架）、评论区氛围问卷及消息页开启私信通知弹窗\n- 本次 Release 同步提供三件套：知了改造模块 APK、知乎 11.19.0 (41910) 官方原版 APK 及非 Root 内嵌一体包 APK\n",
+    "publishedAt": "2026-12-15T22:10:00Z"
 }
