@@ -818,6 +818,9 @@ class MainActivity : ComponentActivity() {
             val revisionChanged = loaded &&
                 CompatibilityRegistry.getRevision() > previousRevision
             compatibilityReloading = false
+            val builtInIsNewer = !loaded && error == null &&
+                CompatibilityRegistry.getLastInstallError()
+                    .contains("older than built-in", ignoreCase = true)
             if (loaded && restartZhihuOnSuccess) {
                 preferences.edit()
                     .remove(KEY_PENDING_COMPATIBILITY_RESTART_REVISION)
@@ -831,13 +834,17 @@ class MainActivity : ComponentActivity() {
                         CompatibilityRegistry.getRevision(),
                     ).apply()
                 }
-                compatibilityReloadNeeded = !loaded ||
+                compatibilityReloadNeeded = (!loaded && !builtInIsNewer) ||
                     preferences.getLong(KEY_PENDING_COMPATIBILITY_RESTART_REVISION, 0) > 0
                 if (!loaded && restartZhihuOnSuccess) {
-                    val installError = CompatibilityRegistry.getLastInstallError()
-                    val detail = error?.message ?: installError.takeIf { it.isNotBlank() }
-                        ?: getString(R.string.cloud_config_invalid)
-                    errorMessage = getString(R.string.cloud_config_reload_failed, detail)
+                    if (builtInIsNewer) {
+                        Toast.makeText(this, R.string.already_latest, Toast.LENGTH_SHORT).show()
+                    } else {
+                        val installError = CompatibilityRegistry.getLastInstallError()
+                        val detail = error?.message ?: installError.takeIf { it.isNotBlank() }
+                            ?: getString(R.string.cloud_config_invalid)
+                        errorMessage = getString(R.string.cloud_config_reload_failed, detail)
+                    }
                 }
             }
         }
@@ -994,6 +1001,8 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_minehybrid", R.string.hide_mine_cards, R.string.hide_mine_cards_summary),
             HookOption("switch_subscribe", R.string.hide_follow_button, R.string.hide_follow_button_summary),
             HookOption("switch_nextanswer", R.string.hide_next_answer, R.string.hide_next_answer_summary, true),
+            HookOption("switch_follow_discover_friend", R.string.hide_follow_discover_friend, R.string.hide_follow_discover_friend_summary, true),
+            HookOption("switch_top_audio", R.string.hide_top_audio, R.string.hide_top_audio_summary, true),
         )
 
         private val NAVIGATION_OPTIONS = listOf(

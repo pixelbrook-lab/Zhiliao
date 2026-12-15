@@ -18,6 +18,7 @@ import com.shatyuka.zhiliao.hooks.ExternLink;
 import com.shatyuka.zhiliao.hooks.FeedAd;
 import com.shatyuka.zhiliao.hooks.FeedTopHotBanner;
 import com.shatyuka.zhiliao.hooks.FollowButton;
+import com.shatyuka.zhiliao.hooks.FollowDiscoverFriend;
 import com.shatyuka.zhiliao.hooks.HeadZoneBanner;
 import com.shatyuka.zhiliao.hooks.HotBanner;
 import com.shatyuka.zhiliao.hooks.IHook;
@@ -35,6 +36,7 @@ import com.shatyuka.zhiliao.hooks.StatusBar;
 import com.shatyuka.zhiliao.hooks.Tag;
 import com.shatyuka.zhiliao.hooks.TemplateAdView;
 import com.shatyuka.zhiliao.hooks.ThirdPartyLogin;
+import com.shatyuka.zhiliao.hooks.TopAudioButton;
 import com.shatyuka.zhiliao.hooks.VIPBanner;
 import com.shatyuka.zhiliao.hooks.WebView;
 import com.shatyuka.zhiliao.xposed.XposedBridge;
@@ -70,6 +72,8 @@ public class Hooks {
             new HeadZoneBanner(),
             new MineHybridView(),
             new FollowButton(),
+            new FollowDiscoverFriend(),
+            new TopAudioButton(),
             new FullScreen(),
             new AutoRefresh(),
     };

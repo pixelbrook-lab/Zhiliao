@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 2026121501,
+  "revision": 2026121502,
   "targetPackage": "com.zhihu.android",
   "compatibilityUrl": "https://pan.quark.cn/s/4f43a6eab295",
   "defaults": {
@@ -248,6 +248,9 @@
         "searchResponseConverters": [
           "retrofit2.converter.jackson.c",
           "com.zhihu.android.net.converter.b"
+        ],
+        "launchAdVisibilityOwners": [
+          "com.zhihu.android.app.util.t7"
         ]
       }
     }

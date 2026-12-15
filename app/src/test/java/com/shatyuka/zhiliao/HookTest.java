@@ -5,11 +5,13 @@ import com.shatyuka.zhiliao.hooks.AnswerListAd;
 import com.shatyuka.zhiliao.hooks.Article;
 import com.shatyuka.zhiliao.hooks.AutoRefresh;
 import com.shatyuka.zhiliao.hooks.CashEntry;
+import com.shatyuka.zhiliao.hooks.CommentAd;
 import com.shatyuka.zhiliao.hooks.CustomFilter;
 import com.shatyuka.zhiliao.hooks.ExternLink;
 import com.shatyuka.zhiliao.hooks.FeedAd;
 import com.shatyuka.zhiliao.hooks.FeedTopHotBanner;
 import com.shatyuka.zhiliao.hooks.FollowButton;
+import com.shatyuka.zhiliao.hooks.FollowDiscoverFriend;
 import com.shatyuka.zhiliao.hooks.FullScreen;
 import com.shatyuka.zhiliao.hooks.HeadZoneBanner;
 import com.shatyuka.zhiliao.hooks.HotBanner;
@@ -27,6 +29,7 @@ import com.shatyuka.zhiliao.hooks.StatusBar;
 import com.shatyuka.zhiliao.hooks.Tag;
 import com.shatyuka.zhiliao.hooks.TemplateAdView;
 import com.shatyuka.zhiliao.hooks.ThirdPartyLogin;
+import com.shatyuka.zhiliao.hooks.TopAudioButton;
 import com.shatyuka.zhiliao.hooks.VIPBanner;
 
 import org.junit.Test;
@@ -517,7 +520,100 @@ public class HookTest {
     }
 
     @Test
+    public void followDiscoverFriendTest() {
+        checkHook(new FollowDiscoverFriend(), 41910);
+    }
+
+    @Test
+    public void topAudioButtonTest() {
+        checkHook(new TopAudioButton(), 41910);
+    }
+
+    @Test
     public void fullScreen() {
         checkHook(new FullScreen());
+    }
+
+    @Test
+    public void domestic1119NewBlockTargetsResolve() throws Throwable {
+        PackageInfo domestic1119 = null;
+        for (PackageInfo packageInfo : packageInfos) {
+            if (packageInfo.versionCode == 41910) {
+                domestic1119 = packageInfo;
+                break;
+            }
+        }
+        assumeTrue("Zhihu 11.19.0 (41910) fixture not available", domestic1119 != null);
+
+        ClassLoader cl = domestic1119.classLoader;
+        Helper.versionCode = domestic1119.versionCode;
+        Helper.initSharedClasses(cl);
+
+        resetState(VIPBanner.class);
+        new VIPBanner().init(cl);
+        Field vipProfileField = VIPBanner.class.getDeclaredField("VipProfileImpl");
+        vipProfileField.setAccessible(true);
+        assertNotNull("VipProfileImpl must resolve on 11.19.0", vipProfileField.get(null));
+        Field renderDataField = VIPBanner.class.getDeclaredField("ProfileServiceAreaRenderData");
+        renderDataField.setAccessible(true);
+        assertNotNull("ProfileServiceAreaRenderData must resolve on 11.19.0", renderDataField.get(null));
+        Field widgetTitleField = VIPBanner.class.getDeclaredField("profileWidgetTitle");
+        widgetTitleField.setAccessible(true);
+        assertNotNull("ProfileWidget.title must resolve on 11.19.0", widgetTitleField.get(null));
+
+        Method shouldHide = VIPBanner.class.getDeclaredMethod("shouldHideProfileWidgetTitle", String.class);
+        shouldHide.setAccessible(true);
+        assertTrue((boolean) shouldHide.invoke(null, "知乎社交星系"));
+        assertTrue((boolean) shouldHide.invoke(null, "圈子广场"));
+        assertFalse((boolean) shouldHide.invoke(null, "最近浏览"));
+        assertFalse((boolean) shouldHide.invoke(null, "我的书架"));
+
+        resetState(HeadZoneBanner.class);
+        new HeadZoneBanner().init(cl);
+        Field hotTopicMethod = HeadZoneBanner.class.getDeclaredField("hotTopicGetDisplayTopics");
+        hotTopicMethod.setAccessible(true);
+        assertNotNull("HotTopic.getDisplayTopics must resolve on 11.19.0", hotTopicMethod.get(null));
+        Field billboardEntryField = HeadZoneBanner.class.getDeclaredField("billboardEntryListClass");
+        billboardEntryField.setAccessible(true);
+        assertNotNull("BillboardEntryList must resolve on 11.19.0", billboardEntryField.get(null));
+        Field billboardLanternField = HeadZoneBanner.class.getDeclaredField("billboardLanternListClass");
+        billboardLanternField.setAccessible(true);
+        assertNotNull("BillboardLanternList must resolve on 11.19.0", billboardLanternField.get(null));
+        Field billbordActivityField = HeadZoneBanner.class.getDeclaredField("billbordActivityVH");
+        billbordActivityField.setAccessible(true);
+        assertNotNull("BillbordActivityVH must resolve on 11.19.0", billbordActivityField.get(null));
+        Field hotHeadLineField = HeadZoneBanner.class.getDeclaredField("hotHeadLineHolder");
+        hotHeadLineField.setAccessible(true);
+        assertNotNull("HotHeadLineHolder must resolve on 11.19.0", hotHeadLineField.get(null));
+        Field hotHeadHolderField = HeadZoneBanner.class.getDeclaredField("hotListHeadHolder");
+        hotHeadHolderField.setAccessible(true);
+        assertNotNull("HotListHeadHolder must resolve on 11.19.0", hotHeadHolderField.get(null));
+
+        resetState(HotBanner.class);
+        new HotBanner().init(cl);
+        Field floatMgrField = HotBanner.class.getDeclaredField("FloatNotificationManager");
+        floatMgrField.setAccessible(true);
+        assertNotNull("FloatNotificationManager must resolve on 11.19.0", floatMgrField.get(null));
+        Field pushGuideField = HotBanner.class.getDeclaredField("PushGuideDialogInterfaceImpl");
+        pushGuideField.setAccessible(true);
+        assertNotNull("PushGuideDialogInterfaceImpl must resolve on 11.19.0", pushGuideField.get(null));
+        Field feedOpenPushField = HotBanner.class.getDeclaredField("FeedGuideOpenPushDialog");
+        feedOpenPushField.setAccessible(true);
+        assertNotNull("FeedGuideOpenPushDialog must resolve on 11.19.0", feedOpenPushField.get(null));
+
+        resetState(CommentAd.class);
+        new CommentAd().init(cl);
+        Field atmCfgMethod = CommentAd.class.getDeclaredField("getAtmosphereConfig");
+        atmCfgMethod.setAccessible(true);
+        assertNotNull("Comment atmosphere config getter must resolve on 11.19.0", atmCfgMethod.get(null));
+
+        resetState(FeedAd.class);
+        new FeedAd().init(cl);
+        Field focusDeserField = FeedAd.class.getDeclaredField("AdFocusDataDeserializer");
+        focusDeserField.setAccessible(true);
+        assertNotNull("AdFocusDataAutoJacksonDeserializer must resolve on 11.19.0", focusDeserField.get(null));
+        Field focusViewField = FeedAd.class.getDeclaredField("AdFocusView");
+        focusViewField.setAccessible(true);
+        assertNotNull("AdFocusView must resolve on 11.19.0", focusViewField.get(null));
     }
 }

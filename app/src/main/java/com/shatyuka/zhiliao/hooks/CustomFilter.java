@@ -105,22 +105,36 @@ public class CustomFilter implements IHook {
                     Class<?> resultClass = result.getClass();
                     if (result != null) {
                         if (resultClass == ApiTemplateRoot) {
-                            String type = (String) Helper.DataUnique_type.get(ApiTemplateRoot_extra.get(result));
+                            Object extra = ApiTemplateRoot_extra.get(result);
+                            String type = (extra != null && Helper.DataUnique_type != null)
+                                    ? (String) Helper.DataUnique_type.get(extra) : null;
                             boolean hasVideo = false;
                             String title = "";
                             String author = "";
                             String content = "";
-                            Object feed_content = ApiFeedCard_feed_content.get(ApiTemplateRoot_common_card.get(result));
+                            Object commonCard = ApiTemplateRoot_common_card.get(result);
+                            Object feed_content = commonCard != null ? ApiFeedCard_feed_content.get(commonCard) : null;
                             if (feed_content != null) {
                                 hasVideo = ApiFeedContent_video.get(feed_content) != null;
 
-                                title = (String) ApiText_panel_text.get(ApiFeedContent_title.get(feed_content));
+                                Object titleObj = ApiFeedContent_title.get(feed_content);
+                                if (titleObj != null) {
+                                    title = (String) ApiText_panel_text.get(titleObj);
+                                }
 
                                 Object sourceLine = ApiFeedContent_sourceLine.get(feed_content);
-                                List elements = (List) ApiLine_elements.get(sourceLine);
-                                author = (String) ApiText_panel_text.get(ApiElement_text.get(elements.get(1)));
+                                List elements = sourceLine != null ? (List) ApiLine_elements.get(sourceLine) : null;
+                                if (elements != null && elements.size() > 1 && elements.get(1) != null) {
+                                    Object elemText = ApiElement_text.get(elements.get(1));
+                                    if (elemText != null) {
+                                        author = (String) ApiText_panel_text.get(elemText);
+                                    }
+                                }
 
-                                content = (String) ApiText_panel_text.get(ApiFeedContent_content.get(feed_content));
+                                Object contentObj = ApiFeedContent_content.get(feed_content);
+                                if (contentObj != null) {
+                                    content = (String) ApiText_panel_text.get(contentObj);
+                                }
                             }
 
                             if (filter(type, hasVideo, title, author, content)) {
@@ -128,41 +142,46 @@ public class CustomFilter implements IHook {
                             }
                         } else if (resultClass == Card) {
                             Object extra = Card_extra.get(result);
-                            String type = (String) Card_Extra_contentType.get(extra);
+                            String type = extra != null ? (String) Card_Extra_contentType.get(extra) : null;
                             boolean hasVideo = false;
                             String title = null;
                             String author = null;
                             String content = null;
                             List<?> elements = (List<?>) Card_elements.get(result);
-                            for (Object element : elements) {
-                                String id = (String) Element_id.get(element);
-                                if (id == null) {
-                                    continue;
-                                }
-                                if (title == null && author == null && id.equals("Text")) {
-                                    title = readElementText(element);
-                                    continue;
-                                }
-                                if (author == null && content == null && element.getClass() == Line && id.equals("0")) {
-                                    List<?> lineElements = (List<?>) Line_elements.get(element);
-                                    if (!lineElements.isEmpty()) {
-                                        Object avatarElement = lineElements.get(0);
-                                        if (avatarElement.getClass() == Avatar) {
-                                            for (Object lineElement : lineElements) {
-                                                if (lineElement.getClass() == TextElement) {
-                                                    author = (String) TextElement_text.get(lineElement);
-                                                    break;
+                            if (elements != null) {
+                                for (Object element : elements) {
+                                    if (element == null) {
+                                        continue;
+                                    }
+                                    String id = (String) Element_id.get(element);
+                                    if (id == null) {
+                                        continue;
+                                    }
+                                    if (title == null && author == null && id.equals("Text")) {
+                                        title = readElementText(element);
+                                        continue;
+                                    }
+                                    if (author == null && content == null && element.getClass() == Line && id.equals("0")) {
+                                        List<?> lineElements = (List<?>) Line_elements.get(element);
+                                        if (lineElements != null && !lineElements.isEmpty()) {
+                                            Object avatarElement = lineElements.get(0);
+                                            if (avatarElement != null && avatarElement.getClass() == Avatar) {
+                                                for (Object lineElement : lineElements) {
+                                                    if (lineElement != null && lineElement.getClass() == TextElement) {
+                                                        author = (String) TextElement_text.get(lineElement);
+                                                        break;
+                                                    }
                                                 }
+                                                continue;
                                             }
-                                            continue;
                                         }
                                     }
-                                }
-                                if (content == null && id.endsWith("_summary")) {
-                                    content = readElementText(element);
-                                }
-                                if (element.getClass() == Video) {
-                                    hasVideo = true;
+                                    if (content == null && id.endsWith("_summary")) {
+                                        content = readElementText(element);
+                                    }
+                                    if (element.getClass() == Video) {
+                                        hasVideo = true;
+                                    }
                                 }
                             }
 
@@ -211,7 +230,7 @@ public class CustomFilter implements IHook {
         return null;
     }
     private boolean filter(String type, boolean hasVideo, String title, String author, String content) {
-        if (Helper.prefs.getBoolean("switch_video", false) && (type.equals("zvideo") || type.equals("drama") || hasVideo)) {
+        if (Helper.prefs.getBoolean("switch_video", false) && ("zvideo".equals(type) || "drama".equals(type) || hasVideo)) {
             return true;
         }
         if (Helper.prefs.getBoolean("switch_removearticle", false) && ("article".equals(type) || "Post".equals(type))) {

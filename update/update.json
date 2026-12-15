@@ -1,18 +1,18 @@
-﻿{
-    "schemaVersion":  1,
-    "versionCode":  2026121501,
-    "versionName":  "26.12.15-custom.1",
-    "url":  "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
-    "urls":  [
-                 "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
-                 "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
-                 "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
-                 "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
-                 "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
-                 "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
-                 "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk"
-             ],
-    "sha256":  "7e6f3a4512d81c7caa53c23f2b9dd9527d5934b2df927867d72c3820ce91eff9",
-    "changelog":  "## 26.12.15-custom.1\n\n- 移除「左右滑动切换回答」功能及设置项\n- 新增并强化「移除下一个回答按钮」模块（覆盖知乎 11.x 全系悬浮按钮）\n- 适配知乎国内版 11.19.0 (41910)\n",
-    "publishedAt":  "2026-12-15T12:30:00Z"
+{
+    "schemaVersion": 1,
+    "versionCode": 2026121502,
+    "versionName": "26.12.15-custom.2",
+    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+    "urls": [
+        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk",
+        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.2/Zhiliao_26.12.15-custom.2.apk"
+    ],
+    "sha256": "98407dbda2f54898cd27b5553caf44cbe511c77a08fac0769c89f6ca6bfacfdb",
+    "changelog": "## 26.12.15-custom.2\n\n- 修复 XposedBridge 沿父类链 Hook 缺少实例类型守卫导致知乎 11.19.0 账号 json/people 损坏、「我的」页异常及冷启掉登录问题\n- 修复 Vector 只读 RemotePreferences 下 DexResolver 缓存写入异常及 R8 混淆 Hook 类名问题\n- 新增屏蔽关注页「发现好友」与首页顶部右侧「听」按钮（保留「频道编辑」）\n- 新增屏蔽推荐页顶部焦点活动横幅（AdFocusData / AdFocusView）与浮窗推广通知\n- 新增屏蔽热榜页顶部热门话题条、旧版四图标栏（知乎日报/每周必看/活动广场）及「辟谣专区」\n- 新增屏蔽「我的」页横向服务区中的「开通盐选会员」「开通知识会员」「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」\n- 新增屏蔽评论区「评论氛围满意度」问卷卡片与消息页「开启私信通知」等推送引导弹窗\n- 加固 CustomFilter 空指针防护并优化云配置版本提示\n",
+    "publishedAt": "2026-12-15T21:48:00Z"
 }

@@ -606,13 +606,58 @@ public final class DexResolver {
         }
     }
 
+    private static SharedPreferences localCachePrefs() {
+        try {
+            if (Helper.context != null) {
+                return Helper.context.getSharedPreferences("zhiliao_dexkit_cache", android.content.Context.MODE_PRIVATE);
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static String load(String key) {
-        return preferences == null || versionPrefix == null
-                ? null : preferences.getString(versionPrefix + key, null);
+        if (versionPrefix == null) {
+            return null;
+        }
+        String fullKey = versionPrefix + key;
+        if (preferences != null) {
+            try {
+                String value = preferences.getString(fullKey, null);
+                if (value != null) {
+                    return value;
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        SharedPreferences local = localCachePrefs();
+        if (local != null) {
+            try {
+                return local.getString(fullKey, null);
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return null;
     }
 
     private static void save(String key, String value) {
-        if (preferences != null && versionPrefix != null)
-            preferences.edit().putString(versionPrefix + key, value).apply();
+        if (versionPrefix == null) {
+            return;
+        }
+        String fullKey = versionPrefix + key;
+        if (preferences != null) {
+            try {
+                preferences.edit().putString(fullKey, value).apply();
+                return;
+            } catch (RuntimeException ignored) {
+            }
+        }
+        SharedPreferences local = localCachePrefs();
+        if (local != null) {
+            try {
+                local.edit().putString(fullKey, value).apply();
+            } catch (RuntimeException ignored) {
+            }
+        }
     }
 }

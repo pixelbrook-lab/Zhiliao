@@ -24,6 +24,7 @@
     public <init>();
     public *;
 }
+-keepnames class com.shatyuka.zhiliao.hooks.*
 -repackageclasses "zhiliao"
 -allowaccessmodification
 -overloadaggressively

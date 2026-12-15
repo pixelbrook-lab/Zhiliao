@@ -1,7 +1,7 @@
-﻿{
+{
   "schemaVersion": 1,
-  "revision": 2026121501,
-  "sha256": "082d094ad4e688b8d9a8fad8a19c2bffb0fd39a0dba9d4fbc025b003a6371425",
+  "revision": 2026121502,
+  "sha256": "598b113f9889cc0cd4f94f7e765b0c7ebf5f310569b5530f440920304dec408a",
   "urls": [
     "https://raw.githubusercontent.com/pixelbrook-lab/Zhiliao/master/update/compatibility-v1.json",
     "https://cdn.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-v1.json",
