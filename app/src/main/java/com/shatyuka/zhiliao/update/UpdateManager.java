@@ -29,30 +29,30 @@ import java.util.concurrent.Executors;
 
 public final class UpdateManager {
     public static final String[] UPDATE_JSON_URLS = {
-            "https://raw.githubusercontent.com/daxiaamu/Zhiliao/master/update/update.json",
-            "https://cdn.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update.json",
-            "https://fastly.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update.json",
-            "https://gcore.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update.json",
-            "https://testingcf.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update.json",
-            "https://cdn.statically.io/gh/daxiaamu/Zhiliao/master/update/update.json"
+            "https://raw.githubusercontent.com/pixelbrook-lab/Zhiliao/master/update/update.json",
+            "https://cdn.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update.json",
+            "https://fastly.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update.json",
+            "https://gcore.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update.json",
+            "https://testingcf.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update.json",
+            "https://cdn.statically.io/gh/pixelbrook-lab/Zhiliao/master/update/update.json"
     };
 
     private static final String[] BETA_UPDATE_JSON_URLS = {
-            "https://raw.githubusercontent.com/daxiaamu/Zhiliao/master/update/update-beta.json",
-            "https://cdn.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update-beta.json",
-            "https://fastly.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update-beta.json",
-            "https://gcore.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update-beta.json",
-            "https://testingcf.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/update-beta.json",
-            "https://cdn.statically.io/gh/daxiaamu/Zhiliao/master/update/update-beta.json"
+            "https://raw.githubusercontent.com/pixelbrook-lab/Zhiliao/master/update/update-beta.json",
+            "https://cdn.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update-beta.json",
+            "https://fastly.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update-beta.json",
+            "https://gcore.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update-beta.json",
+            "https://testingcf.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/update-beta.json",
+            "https://cdn.statically.io/gh/pixelbrook-lab/Zhiliao/master/update/update-beta.json"
     };
 
     public static final String[] COMPATIBILITY_MANIFEST_URLS = {
-            "https://raw.githubusercontent.com/daxiaamu/Zhiliao/master/update/compatibility-manifest.json",
-            "https://cdn.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/compatibility-manifest.json",
-            "https://fastly.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/compatibility-manifest.json",
-            "https://gcore.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/compatibility-manifest.json",
-            "https://testingcf.jsdelivr.net/gh/daxiaamu/Zhiliao@master/update/compatibility-manifest.json",
-            "https://cdn.statically.io/gh/daxiaamu/Zhiliao/master/update/compatibility-manifest.json"
+            "https://raw.githubusercontent.com/pixelbrook-lab/Zhiliao/master/update/compatibility-manifest.json",
+            "https://cdn.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-manifest.json",
+            "https://fastly.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-manifest.json",
+            "https://gcore.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-manifest.json",
+            "https://testingcf.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-manifest.json",
+            "https://cdn.statically.io/gh/pixelbrook-lab/Zhiliao/master/update/compatibility-manifest.json"
     };
 
     private static final String[] RELEASE_PROXY_PREFIXES = {

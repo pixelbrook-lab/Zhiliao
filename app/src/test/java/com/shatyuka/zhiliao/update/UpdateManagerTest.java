@@ -32,7 +32,7 @@ public class UpdateManagerTest {
 
     @Test
     public void githubReleaseGetsSixFallbackProxies() throws Exception {
-        String primary = "https://github.com/daxiaamu/Zhiliao/releases/download/v1/Zhiliao.apk";
+        String primary = "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v1/Zhiliao.apk";
         List<String> urls = UpdateManager.expandReleaseUrls(primary);
         assertEquals(7, urls.size());
         assertEquals(primary, urls.get(0));

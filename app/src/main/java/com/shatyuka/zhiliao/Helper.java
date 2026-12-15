@@ -38,7 +38,6 @@ public class Helper {
     public static Pattern regex_content;
 
     public static float scale;
-    public static int sensitivity;
 
     @SuppressLint("StaticFieldLeak")
     public static Context context;
@@ -81,7 +80,6 @@ public class Helper {
             regex_content = compileRegex(prefs.getString("edit_content", ""));
 
             scale = context.getResources().getDisplayMetrics().density;
-            sensitivity = 10 - prefs.getInt("seekbar_sensitivity", 5);
 
             return true;
         } catch (Exception e) {

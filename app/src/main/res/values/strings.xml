@@ -18,7 +18,6 @@
     <string name="interface_settings">界面净化</string>
     <string name="navigation_settings">导航栏</string>
     <string name="custom_filter">自定义过滤</string>
-    <string name="gesture_settings">回答手势</string>
     <string name="webview_settings">WebView</string>
     <string name="cleanup_settings">临时文件</string>
     <string name="debug_settings">调试</string>
@@ -121,6 +120,8 @@
     <string name="hide_mine_cards_summary">精简个人页下方运营内容</string>
     <string name="hide_follow_button">隐藏回答关注头像</string>
     <string name="hide_follow_button_summary">减少回答页误触</string>
+    <string name="hide_next_answer">移除下一个回答按钮</string>
+    <string name="hide_next_answer_summary">隐藏回答与内容页的悬浮下一个回答按钮</string>
     <string name="hide_vip_nav">隐藏会员导航</string>
     <string name="hide_video_nav">隐藏视频导航</string>
     <string name="hide_follow_nav">隐藏关注导航</string>
@@ -131,10 +132,6 @@
     <string name="disable_nav_theme_summary">保持稳定的默认导航样式</string>
     <string name="flatten_bottom_nav">隐藏导航栏凸起</string>
     <string name="flatten_bottom_nav_summary">使底部导航保持平整</string>
-    <string name="horizontal_answers">左右滑动切换回答</string>
-    <string name="horizontal_answers_summary">启用手势切换回答</string>
-    <string name="horizontal_sensitivity_value">滑动灵敏度：%1$d</string>
-    <string name="horizontal_sensitivity_summary">数值越大，触发切换所需的滑动距离越短</string>
     <string name="remove_web_watermark">移除网页水印</string>
     <string name="remove_web_watermark_summary">清理回答网页背景水印</string>
     <string name="filter_title_regex">标题正则</string>

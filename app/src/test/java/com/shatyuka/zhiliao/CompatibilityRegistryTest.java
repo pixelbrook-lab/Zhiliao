@@ -42,7 +42,7 @@ public class CompatibilityRegistryTest {
     @Test
     public void catalogDrivesAdaptedVersionDialog() throws Exception {
         initialize(40408);
-        assertEquals(18, CompatibilityRegistry.getAdaptedVersions().size());
+        assertEquals(19, CompatibilityRegistry.getAdaptedVersions().size());
         assertEquals("\u56fd\u5185\u7248", CompatibilityRegistry.getAdaptedVersions().get(0).displayName);
         assertEquals("11.4.0", CompatibilityRegistry.getAdaptedVersions().get(0).versionName);
         assertEquals(40408, CompatibilityRegistry.getAdaptedVersions().get(0).minVersionCode);
@@ -88,6 +88,9 @@ public class CompatibilityRegistryTest {
         assertEquals("Google Play 版", CompatibilityRegistry.getAdaptedVersions().get(17).displayName);
         assertEquals("11.13.0", CompatibilityRegistry.getAdaptedVersions().get(17).versionName);
         assertEquals(41312, CompatibilityRegistry.getAdaptedVersions().get(17).minVersionCode);
+        assertEquals("国内版", CompatibilityRegistry.getAdaptedVersions().get(18).displayName);
+        assertEquals("11.19.0", CompatibilityRegistry.getAdaptedVersions().get(18).versionName);
+        assertEquals(41910, CompatibilityRegistry.getAdaptedVersions().get(18).minVersionCode);
     }
 
     @Test

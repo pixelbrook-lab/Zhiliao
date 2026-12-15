@@ -1,13 +1,13 @@
-{
+﻿{
   "schemaVersion": 1,
-  "revision": 2026111509,
-  "sha256": "74238433b57ba80105f2b9aba787ca6d27102adf9114c282fdf7fbce4a0618e7",
+  "revision": 2026121501,
+  "sha256": "082d094ad4e688b8d9a8fad8a19c2bffb0fd39a0dba9d4fbc025b003a6371425",
   "urls": [
-    "https://raw.githubusercontent.com/daxiaamu/Zhiliao/841ce73a0006279c0e7e4ac7efc9e422ff7dae3e/update/compatibility-v1.json",
-    "https://cdn.jsdelivr.net/gh/daxiaamu/Zhiliao@841ce73a0006279c0e7e4ac7efc9e422ff7dae3e/update/compatibility-v1.json",
-    "https://fastly.jsdelivr.net/gh/daxiaamu/Zhiliao@841ce73a0006279c0e7e4ac7efc9e422ff7dae3e/update/compatibility-v1.json",
-    "https://gcore.jsdelivr.net/gh/daxiaamu/Zhiliao@841ce73a0006279c0e7e4ac7efc9e422ff7dae3e/update/compatibility-v1.json",
-    "https://testingcf.jsdelivr.net/gh/daxiaamu/Zhiliao@841ce73a0006279c0e7e4ac7efc9e422ff7dae3e/update/compatibility-v1.json",
-    "https://cdn.statically.io/gh/daxiaamu/Zhiliao/841ce73a0006279c0e7e4ac7efc9e422ff7dae3e/update/compatibility-v1.json"
+    "https://raw.githubusercontent.com/pixelbrook-lab/Zhiliao/master/update/compatibility-v1.json",
+    "https://cdn.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-v1.json",
+    "https://fastly.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-v1.json",
+    "https://gcore.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-v1.json",
+    "https://testingcf.jsdelivr.net/gh/pixelbrook-lab/Zhiliao@master/update/compatibility-v1.json",
+    "https://cdn.statically.io/gh/pixelbrook-lab/Zhiliao/master/update/compatibility-v1.json"
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 2026111509,
+  "revision": 2026121501,
   "targetPackage": "com.zhihu.android",
   "compatibilityUrl": "https://pan.quark.cn/s/4f43a6eab295",
   "defaults": {
@@ -9,8 +9,10 @@
         "com.zhihu.android.net.b.b",
         "com.zhihu.android.net.c.b",
         "com.zhihu.android.net.d.b",
+        "com.zhihu.android.net.converter.b",
         "com.zhihu.android.c3.f.c",
         "com.zhihu.android.e3.f.b",
+        "retrofit2.converter.jackson.c",
         "retrofit2.b.a.c",
         "retrofit2.p.a.c",
         "j.b.a.c"
@@ -231,6 +233,21 @@
       "symbols": {
         "searchResponseConverters": [
           "retrofit2.converter.jackson.c"
+        ]
+      }
+    },
+    {
+      "id": "domestic-11.19.0-41910",
+      "channel": "domestic",
+      "displayName": "国内版",
+      "versionName": "11.19.0",
+      "minVersionCode": 41910,
+      "maxVersionCode": 41910,
+      "status": "adapted",
+      "symbols": {
+        "searchResponseConverters": [
+          "retrofit2.converter.jackson.c",
+          "com.zhihu.android.net.converter.b"
         ]
       }
     }

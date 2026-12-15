@@ -57,6 +57,11 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    testOptions {
+        unitTests.all {
+            jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-Xverify:none'
+        }
+    }
     packagingOptions {
         jniLibs {
             excludes += ['META-INF/**', 'kotlin/**', 'google/**']

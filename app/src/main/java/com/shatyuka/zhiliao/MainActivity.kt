@@ -43,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Scaffold
@@ -77,7 +76,6 @@ import com.shatyuka.zhiliao.ui.SimpleMarkdownText
 import java.io.File
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
-import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     private lateinit var preferences: SharedPreferences
@@ -86,7 +84,6 @@ class MainActivity : ComponentActivity() {
     private var launcherEnabled by mutableStateOf(true)
     private var hookValues by mutableStateOf<Map<String, Boolean>>(emptyMap())
     private var textValues by mutableStateOf<Map<String, String>>(emptyMap())
-    private var horizontalSensitivity by mutableIntStateOf(DEFAULT_SENSITIVITY)
     private var checking by mutableStateOf(false)
     private var availableUpdate by mutableStateOf<UpdateInfo?>(null)
     private var updateSkipped by mutableStateOf(false)
@@ -172,7 +169,7 @@ class MainActivity : ComponentActivity() {
             )
         }
         val listState = rememberLazyListState()
-        val updateCardIndex = 15 + HOOK_GROUPS.size * 2
+        val updateCardIndex = 13 + HOOK_GROUPS.size * 2
         LaunchedEffect(downloadProgress != NOT_DOWNLOADING) {
             if (downloadProgress != NOT_DOWNLOADING) {
                 listState.animateScrollToItem(updateCardIndex)
@@ -211,8 +208,6 @@ class MainActivity : ComponentActivity() {
                     }
                     item { SectionTitle(stringResource(R.string.custom_filter)) }
                     item { CustomFilterCard() }
-                    item { SectionTitle(stringResource(R.string.gesture_settings)) }
-                    item { GestureSettingsCard() }
                     item { SectionTitle(stringResource(R.string.webview_settings)) }
                     item { WebViewSettingsCard() }
                     item { SectionTitle(stringResource(R.string.cleanup_settings)) }
@@ -291,35 +286,6 @@ class MainActivity : ComponentActivity() {
             REGEX_OPTIONS.forEachIndexed { index, option ->
                 if (index > 0) HorizontalDivider()
                 SettingTextField(option, master, validateRegex = true)
-            }
-        }
-    }
-
-    @Composable
-    private fun GestureSettingsCard() {
-        val master = hookValues[KEY_MASTER] ?: false
-        val horizontalEnabled = hookValues[KEY_HORIZONTAL] ?: false
-        SettingsCard {
-            HookSetting(GESTURE_OPTIONS.single(), master)
-            HorizontalDivider()
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
-                Text(
-                    stringResource(R.string.horizontal_sensitivity_value, horizontalSensitivity),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    stringResource(R.string.horizontal_sensitivity_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Slider(
-                    value = horizontalSensitivity.toFloat(),
-                    onValueChange = { updateHorizontalSensitivity(it.roundToInt()) },
-                    enabled = master && horizontalEnabled,
-                    valueRange = 1f..9f,
-                    steps = 7,
-                )
             }
         }
     }
@@ -535,8 +501,6 @@ class MainActivity : ComponentActivity() {
         textValues = TEXT_OPTIONS.associate { option ->
             option.key to preferences.getString(option.key, "").orEmpty()
         }
-        horizontalSensitivity = preferences.getInt(KEY_SENSITIVITY, DEFAULT_SENSITIVITY)
-            .coerceIn(1, 9)
     }
 
     private fun setHookValue(key: String, value: Boolean) {
@@ -547,11 +511,6 @@ class MainActivity : ComponentActivity() {
     private fun setTextValue(key: String, value: String) {
         preferences.edit().putString(key, value).apply()
         textValues = textValues + (key to value)
-    }
-
-    private fun updateHorizontalSensitivity(value: Int) {
-        horizontalSensitivity = value.coerceIn(1, 9)
-        preferences.edit().putInt(KEY_SENSITIVITY, horizontalSensitivity).apply()
     }
 
     private fun requestOneTimeClean() {
@@ -985,17 +944,14 @@ class MainActivity : ComponentActivity() {
 
         private const val PREFS = "module_settings"
         private const val KEY_MASTER = "switch_mainswitch"
-        private const val KEY_HORIZONTAL = "switch_horizontal"
-        private const val KEY_SENSITIVITY = "seekbar_sensitivity"
         private const val KEY_CLEAN_ONCE = "request_clean_once"
-        private const val DEFAULT_SENSITIVITY = 5
         private const val KEY_SKIPPED_VERSION = "skipped_update_version"
         private const val KEY_NOTIFIED_COMPATIBILITY_REVISION = "notified_compatibility_revision_v1"
         private const val KEY_PENDING_COMPATIBILITY_RESTART_REVISION =
             "pending_compatibility_restart_revision_v1"
         private const val STATE_PENDING_APK = "pending_apk"
         private const val NOT_DOWNLOADING = -2
-        private const val GITHUB_URL = "https://github.com/daxiaamu/Zhiliao"
+        private const val GITHUB_URL = "https://github.com/pixelbrook-lab/Zhiliao"
         private const val ORIGINAL_AUTHOR_DONATE_URL = "https://github.com/shatyuka/Zhiliao/wiki/Donate"
 
         private val AD_OPTIONS = listOf(
@@ -1037,6 +993,7 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_feedtophot", R.string.hide_feed_top_hot, R.string.hide_feed_top_hot_summary),
             HookOption("switch_minehybrid", R.string.hide_mine_cards, R.string.hide_mine_cards_summary),
             HookOption("switch_subscribe", R.string.hide_follow_button, R.string.hide_follow_button_summary),
+            HookOption("switch_nextanswer", R.string.hide_next_answer, R.string.hide_next_answer_summary, true),
         )
 
         private val NAVIGATION_OPTIONS = listOf(
@@ -1047,10 +1004,6 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_findnav", R.string.hide_discover_nav, R.string.hide_nav_summary),
             HookOption("switch_navres", R.string.disable_nav_theme, R.string.disable_nav_theme_summary),
             HookOption("switch_nipple", R.string.flatten_bottom_nav, R.string.flatten_bottom_nav_summary),
-        )
-
-        private val GESTURE_OPTIONS = listOf(
-            HookOption(KEY_HORIZONTAL, R.string.horizontal_answers, R.string.horizontal_answers_summary),
         )
 
         private val WEBVIEW_OPTIONS = listOf(
@@ -1083,6 +1036,6 @@ class MainActivity : ComponentActivity() {
         private val JS_OPTION = TextOption("edit_js", R.string.custom_javascript, R.string.custom_javascript_summary)
         private val TEXT_OPTIONS = REGEX_OPTIONS + JS_OPTION
         private val HOOK_OPTIONS = HOOK_GROUPS.flatMap { it.options } +
-            GESTURE_OPTIONS + WEBVIEW_OPTIONS + CLEANUP_OPTIONS + DEBUG_OPTIONS
+            WEBVIEW_OPTIONS + CLEANUP_OPTIONS + DEBUG_OPTIONS
     }
 }
