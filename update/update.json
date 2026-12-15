@@ -1,0 +1,18 @@
+﻿{
+    "schemaVersion":  1,
+    "versionCode":  2026121501,
+    "versionName":  "26.12.15-custom.1",
+    "url":  "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
+    "urls":  [
+                 "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
+                 "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
+                 "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
+                 "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
+                 "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
+                 "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk",
+                 "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.1/Zhiliao_26.12.15-custom.1.apk"
+             ],
+    "sha256":  "7e6f3a4512d81c7caa53c23f2b9dd9527d5934b2df927867d72c3820ce91eff9",
+    "changelog":  "## 26.12.15-custom.1\n\n- 移除「左右滑动切换回答」功能及设置项\n- 新增并强化「移除下一个回答按钮」模块（覆盖知乎 11.x 全系悬浮按钮）\n- 适配知乎国内版 11.19.0 (41910)\n",
+    "publishedAt":  "2026-12-15T12:30:00Z"
+}
