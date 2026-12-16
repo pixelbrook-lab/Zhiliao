@@ -56,6 +56,7 @@ public class EmbeddedDefaultPreferencesTest {
         assertTrue(prefs.getBoolean("switch_mine_promo_widgets", false));
         assertTrue(prefs.getBoolean("switch_comment_atmosphere", false));
         assertTrue(prefs.getBoolean("switch_push_guide_dialog", false));
+        assertTrue(prefs.getBoolean("switch_zhiplus_softad", false));
         assertTrue(prefs.getBoolean("switch_hotbanner", false));
         // Explicit user override wins over built-in preset
         assertFalse(prefs.getBoolean("switch_vipbanner", true));

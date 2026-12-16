@@ -25,6 +25,8 @@ public class CustomFilter implements IHook {
 
     static Field ApiTemplateRoot_extra;
     static Field ApiTemplateRoot_common_card;
+    static Field ApiTemplateRoot_promotionExtra;
+    static Field ApiTemplateRoot_brandPromotionExtra;
     static Field ApiFeedCard_feed_content;
     static Field ApiFeedContent_title;
     static Field ApiFeedContent_content;
@@ -36,9 +38,13 @@ public class CustomFilter implements IHook {
     static Field Card_elements;
     static Field Card_extra;
     static Field Card_Extra_contentType;
+    static Field Card_Extra_promotion;
     static Field Element_id;
     static Field Line_elements;
     static Field TextElement_text;
+
+    private static final java.util.regex.Pattern NON_EMPTY_SIGN_PATTERN =
+            java.util.regex.Pattern.compile("\"sign\"\\s*:\\s*\"[^\"]+\"");
 
     @Override
     public String getName() {
@@ -55,6 +61,10 @@ public class CustomFilter implements IHook {
         ApiText = classLoader.loadClass("com.zhihu.android.api.model.template.api.ApiText");
         ApiLine = classLoader.loadClass("com.zhihu.android.api.model.template.api.ApiLine");
         ApiElement = classLoader.loadClass("com.zhihu.android.api.model.template.api.ApiElement");
+        Card = null;
+        Card_Extra_promotion = null;
+        ApiTemplateRoot_promotionExtra = null;
+        ApiTemplateRoot_brandPromotionExtra = null;
         try {
             Card = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.Card");
         } catch (ClassNotFoundException ignored) {
@@ -66,6 +76,11 @@ public class CustomFilter implements IHook {
             Card_extra.setAccessible(true);
             Card_Extra_contentType = Card_extra.getType().getDeclaredField("contentType");
             Card_Extra_contentType.setAccessible(true);
+            try {
+                Card_Extra_promotion = Card_extra.getType().getDeclaredField("promotion");
+                Card_Extra_promotion.setAccessible(true);
+            } catch (NoSuchFieldException ignored) {
+            }
 
             Class<?> Element = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.Element");
             Element_id = Element.getDeclaredField("id");
@@ -82,6 +97,14 @@ public class CustomFilter implements IHook {
 
         ApiTemplateRoot_extra = ApiTemplateRoot.getField("extra");
         ApiTemplateRoot_common_card = ApiTemplateRoot.getField("common_card");
+        try {
+            ApiTemplateRoot_promotionExtra = ApiTemplateRoot.getField("promotionExtra");
+        } catch (NoSuchFieldException ignored) {
+        }
+        try {
+            ApiTemplateRoot_brandPromotionExtra = ApiTemplateRoot.getField("brandPromotionExtra");
+        } catch (NoSuchFieldException ignored) {
+        }
         ApiFeedCard_feed_content = ApiFeedCard.getField("feed_content");
         ApiFeedContent_title = ApiFeedContent.getField("title");
         ApiFeedContent_content = ApiFeedContent.getField("content");
@@ -105,6 +128,11 @@ public class CustomFilter implements IHook {
                     Class<?> resultClass = result.getClass();
                     if (result != null) {
                         if (resultClass == ApiTemplateRoot) {
+                            if (Helper.prefs.getBoolean("switch_zhiplus_softad", false)
+                                    && isCommercialApiTemplateRoot(result)) {
+                                param.setResult(null);
+                                return;
+                            }
                             Object extra = ApiTemplateRoot_extra.get(result);
                             String type = (extra != null && Helper.DataUnique_type != null)
                                     ? (String) Helper.DataUnique_type.get(extra) : null;
@@ -141,6 +169,11 @@ public class CustomFilter implements IHook {
                                 param.setResult(null);
                             }
                         } else if (resultClass == Card) {
+                            if (Helper.prefs.getBoolean("switch_zhiplus_softad", false)
+                                    && isCommercialSduiCard(result)) {
+                                param.setResult(null);
+                                return;
+                            }
                             Object extra = Card_extra.get(result);
                             String type = extra != null ? (String) Card_Extra_contentType.get(extra) : null;
                             boolean hasVideo = false;
@@ -253,6 +286,81 @@ public class CustomFilter implements IHook {
             return true;
         }
 
+        return false;
+    }
+
+    /**
+     * Identifies paid Zhi+ / commercial promotion payloads attached to disguised feed cards.
+     * Matches server-issued billing/tracking credentials (Plutus AdReaper callbacks, ad-track/zplus_log,
+     * bid+pctr auction params, tracking arrays, or non-empty AdPromotionExtra.sign).
+     */
+    static boolean isCommercialPromotion(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() < 4 || "{}".equals(trimmed) || "null".equalsIgnoreCase(trimmed)) {
+            return false;
+        }
+        if (trimmed.contains("plutus_adreaper")
+                || trimmed.contains("ad-track")
+                || trimmed.contains("zplus_log")
+                || trimmed.contains("miaozhen")
+                || trimmed.contains("reachmax")
+                || trimmed.contains("impression_tracks")
+                || trimmed.contains("click_tracks")
+                || trimmed.contains("conversion_tracks")
+                || trimmed.contains("view_tracks")
+                || trimmed.contains("view_x_tracks")
+                || trimmed.contains("view_r_tracks")) {
+            return true;
+        }
+        if (trimmed.contains("bid=") && trimmed.contains("pctr=")) {
+            return true;
+        }
+        if (trimmed.contains("\"is_card\":true")
+                && (trimmed.contains("topstory_info") || trimmed.contains("plugcb="))) {
+            return true;
+        }
+        return NON_EMPTY_SIGN_PATTERN.matcher(trimmed).find();
+    }
+
+    static boolean isCommercialSduiCard(Object card) {
+        if (card == null || Card == null || !Card.isInstance(card)
+                || Card_extra == null || Card_Extra_promotion == null) {
+            return false;
+        }
+        try {
+            Object extra = Card_extra.get(card);
+            if (extra == null) {
+                return false;
+            }
+            Object promotion = Card_Extra_promotion.get(extra);
+            return promotion instanceof String && isCommercialPromotion((String) promotion);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isCommercialApiTemplateRoot(Object root) {
+        if (root == null || ApiTemplateRoot == null || !ApiTemplateRoot.isInstance(root)) {
+            return false;
+        }
+        try {
+            if (ApiTemplateRoot_promotionExtra != null) {
+                Object promo = ApiTemplateRoot_promotionExtra.get(root);
+                if (promo instanceof String && isCommercialPromotion((String) promo)) {
+                    return true;
+                }
+            }
+            if (ApiTemplateRoot_brandPromotionExtra != null) {
+                Object brand = ApiTemplateRoot_brandPromotionExtra.get(root);
+                if (brand instanceof String && isCommercialPromotion((String) brand)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         return false;
     }
 }

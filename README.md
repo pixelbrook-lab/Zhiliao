@@ -33,22 +33,23 @@
 - **加固 `CustomFilter` 空指针防护**：为模板卡片与列表过滤补齐完整空值与下标边界检查。
 
 ### 2. 知乎 11.19.0 (41910) 深度界面净化（全部独立开关可控）
-设置页顶部独立新增 **「定制净化」** 分组，以下全部 11 项新增能力均提供独立开关且默认开启（升级覆盖或免 Root 内嵌一体包均可开箱生效，Root 用户可随时按需单独启停）：
+设置页顶部独立新增 **「定制净化」** 分组，涵盖 12 项独立开关（前 11 项默认开启，第 12 项为实验性功能默认关闭，开启前弹窗说明与免责确认，Root 用户可随时按需单独启停）：
 - **移除「左右滑动切换回答」**：彻底删除左右滑动切换回答功能及对应设置项，避免误触翻页。
 - **移除下一个回答按钮**（`switch_nextanswer`）：全面拦截知乎 11.x 全系回答页悬浮「下一个回答」按钮。
 - **隐藏关注页「发现好友」**（`switch_follow_discover_friend`）：屏蔽关注页顶部「发现好友」模块，保留「精选 / 最新 / 想法」。
 - **隐藏顶部右侧「听」按钮**（`switch_top_audio`）：移除首页顶部导航栏最右侧「听」按钮，完整保留「频道编辑」。
 - **隐藏推荐页顶部焦点横幅**（`switch_feed_focus_banner`）：移除推荐页顶部活动推广焦点图横幅（`AdFocusData` / `AdFocusView`）。
-- **隐藏推荐卡片右下角关闭按钮**（`switch_feed_close_btn`）：精准移除 SDUI 推荐卡片右下角「×」（`Action$Type.Feedback`）不感兴趣按钮，防止滑动误触，完整保留赞同 / 收藏 / 评论。
+- **隐藏推荐卡片右下角关闭按钮**（`switch_feed_close_btn`）：精准移除 SDUI 推荐卡片右下角「×」（`Action$Type.Feedback`，含组合 `tailElement` 递归清理）不感兴趣按钮，防止滑动误触，完整保留赞同 / 收藏 / 评论。
 - **隐藏卡片底部「正在热议」条**（`switch_hot_discussion_pill`）：同时移除推荐页卡片底部与热榜条目底部（`RankFeedContent.hotEvent`）的「🔥 … 人正在热议 >」胶囊条。
 - **隐藏热榜顶部话题与专栏栏**（`switch_hot_top_clutter`）：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标快捷栏（知乎日报 / 每周必看 / 活动广场）及「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），首屏直出纯热榜。
 - **隐藏热榜 PK 投票卡片**（`switch_hot_vote_card`）：清空热榜条目内嵌的观点投票 / PK 卡片（`RankFeedContent.voteArea`，如「你觉得……好看吗？好看 / 不好看」），触发原生无投票折叠布局，零留白无闪退。
 - **隐藏「我的」页推广服务卡**（`switch_mine_promo_widgets`）：隐藏横向服务区中的「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」（会员卡「开通盐选会员」「开通知识会员」归属原有「隐藏会员卡片」`switch_vipbanner` 独立控制）。
 - **隐藏评论区氛围满意度问卷**（`switch_comment_atmosphere`）：反射清空评论氛围配置，屏蔽「你对该内容下的评论氛围是否满意？」调查卡片。
 - **屏蔽通知权限引导弹窗**（`switch_push_guide_dialog`）：拦截 `PushGuideDialogInterfaceImpl` 与 `FeedGuideOpenPushDialog`（安全回调 `onDialogDismiss` 避免阻塞弹窗队列），屏蔽消息页「开启私信通知」等催开推送弹窗。
+- **屏蔽知+ 商业软文（实验）**（`switch_zhiplus_softad`，Root 模式默认关闭、点击开启前弹出说明与免责确认）：通过检测推荐流卡片下发的商业竞价与监播凭证（`Card.extra.promotion`、`ApiTemplateRoot.promotionExtra` / `brandPromotionExtra`、`TemplateRoot` / `RankFeed` 推广扩展，含竞价参数与知+ 回调），精准拦截伪装成普通「文章 / 回答」的知+ 商业软广，不误伤未投流的正常专栏文章。**实验免责提示**：仅对通过知乎商业系统投放的软文生效，未投流自然软广无法识别，且随服务端字段演变可能存在漏拦或极小概率误判，由用户知情自主开启。
 
 ### 3. 非 Root 免管理器内嵌模式开箱预设
-- 模块自动识别 JingMatrix LSPatch 1.2（API 102）无管理器嵌入式运行态（`EmbeddedDefaultPreferences`）：当外部管理器未写入配置时，自动启用全套去广告、界面净化与弹窗拦截预设（不误伤视频/文章/想法等常规内容），实现非 Root 手机单包安装、开箱即用；若通过管理器显式写入设置，则始终以用户配置为准。
+- 模块自动识别 JingMatrix LSPatch 1.2（API 102）无管理器嵌入式运行态（`EmbeddedDefaultPreferences`）：当外部管理器未写入配置时，自动启用全套去广告、界面净化、弹窗拦截与实验性知+ 商业软文过滤预设（不误伤视频/文章/想法等常规内容；安装使用免 Root 一体包即视为已知悉实验性知+ 过滤边界与免责说明），实现非 Root 手机单包安装、开箱即用；若通过管理器显式写入设置，则始终以用户配置为准。
 
 ---
 
@@ -101,7 +102,7 @@ cd Zhiliao
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.6.apk \
+  -m Zhiliao_26.12.15-custom.7.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

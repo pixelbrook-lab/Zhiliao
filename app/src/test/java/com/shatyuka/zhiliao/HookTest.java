@@ -681,5 +681,64 @@ public class HookTest {
         List<?> afterActionRow = (List<?>) lineCls.getMethod("getElements").invoke(actionRow);
         assertEquals("Bottom-right Feedback X button wrapper must be removed while keeping vote button", 1, afterActionRow.size());
         assertEquals(voteEl, afterActionRow.get(0));
+
+        // Verify mixed tailElement (label + Feedback X) strips Feedback X while keeping label
+        Object mixedTailLabel = textCls.getConstructor().newInstance();
+        textCls.getMethod("setText", String.class).invoke(mixedTailLabel, "500+感兴趣");
+        Object mixedTailX = imgCls.getConstructor().newInstance();
+        imgCls.getMethod("setAction", actionCls).invoke(mixedTailX, feedbackAction);
+        Object mixedTailLine = lineCls.getConstructor().newInstance();
+        lineCls.getMethod("setElements", List.class).invoke(mixedTailLine, new java.util.ArrayList<>(java.util.Arrays.asList(mixedTailLabel, mixedTailX)));
+        lineCls.getMethod("setTailElement", cl.loadClass("com.zhihu.android.ui.shared.sdui.model.Element")).invoke(actionRow, mixedTailLine);
+        sanitize.invoke(null, card, true, false);
+        List<?> tailRemaining = (List<?>) lineCls.getMethod("getElements").invoke(mixedTailLine);
+        assertEquals("Feedback X inside composite tailElement must be stripped while retaining sibling label", 1, tailRemaining.size());
+        assertEquals(mixedTailLabel, tailRemaining.get(0));
+
+        // Verify Zhi+ commercial soft-ad field resolution & accurate discrimination on real 11.19.0 Card / ApiTemplateRoot
+        resetState(CustomFilter.class);
+        new CustomFilter().init(cl);
+        Field cardPromoField = CustomFilter.class.getDeclaredField("Card_Extra_promotion");
+        cardPromoField.setAccessible(true);
+        assertNotNull("Card$Extra.promotion must resolve on 11.19.0", cardPromoField.get(null));
+        Field tmplPromoField = CustomFilter.class.getDeclaredField("ApiTemplateRoot_promotionExtra");
+        tmplPromoField.setAccessible(true);
+        assertNotNull("ApiTemplateRoot.promotionExtra must resolve on 11.19.0", tmplPromoField.get(null));
+        Field tmplBrandPromoField = CustomFilter.class.getDeclaredField("ApiTemplateRoot_brandPromotionExtra");
+        tmplBrandPromoField.setAccessible(true);
+        assertNotNull("ApiTemplateRoot.brandPromotionExtra must resolve on 11.19.0", tmplBrandPromoField.get(null));
+
+        Method isPromo = CustomFilter.class.getDeclaredMethod("isCommercialPromotion", String.class);
+        isPromo.setAccessible(true);
+        assertTrue((boolean) isPromo.invoke(null, "{\"is_card\":true,\"id\":\"f3af35e1\",\"topstory_info\":\"bid=64.4&pctr=0.0425&price=0\",\"parameters\":\"plugcb=https%3A%2F%2Fsugar.zhihu.com%2Fplutus_adreaper_callback%3Fcid%3D1\"}"));
+        assertTrue((boolean) isPromo.invoke(null, "{\"sign\":\"abc123\",\"impression_tracks\":[\"https://sugar.zhihu.com/ad-track/zplus_log\"]}"));
+        assertFalse((boolean) isPromo.invoke(null, (Object) null));
+        assertFalse((boolean) isPromo.invoke(null, ""));
+        assertFalse((boolean) isPromo.invoke(null, "{}"));
+        assertFalse((boolean) isPromo.invoke(null, "{\"sign\":\"\",\"note\":\"ordinary\"}"));
+
+        Class<?> extraCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.Card$Extra");
+        Object commercialCard = cardCls.getConstructor().newInstance();
+        Object commercialExtra = extraCls.getConstructor().newInstance();
+        extraCls.getMethod("setContentType", String.class).invoke(commercialExtra, "article");
+        extraCls.getMethod("setPromotion", String.class).invoke(commercialExtra, "{\"is_card\":true,\"topstory_info\":\"bid=65&pctr=0.039\",\"parameters\":\"plugcb=plutus_adreaper_callback\"}");
+        cardCls.getMethod("setExtra", extraCls).invoke(commercialCard, commercialExtra);
+
+        Object normalArticleCard = cardCls.getConstructor().newInstance();
+        Object normalExtra = extraCls.getConstructor().newInstance();
+        extraCls.getMethod("setContentType", String.class).invoke(normalExtra, "article");
+        cardCls.getMethod("setExtra", extraCls).invoke(normalArticleCard, normalExtra);
+
+        Method isCommercialCard = CustomFilter.class.getDeclaredMethod("isCommercialSduiCard", Object.class);
+        isCommercialCard.setAccessible(true);
+        assertTrue("Commercial Zhi+ article card must be flagged", (boolean) isCommercialCard.invoke(null, commercialCard));
+        assertFalse("Normal organic article card must NOT be flagged", (boolean) isCommercialCard.invoke(null, normalArticleCard));
+
+        Field tmplRootPromo = FeedAd.class.getDeclaredField("TemplateRoot_promotionExtra");
+        tmplRootPromo.setAccessible(true);
+        assertNotNull("TemplateRoot.promotionExtra must resolve on 11.19.0", tmplRootPromo.get(null));
+        Field rankPromo = FeedAd.class.getDeclaredField("RankFeed_promotionExtra");
+        rankPromo.setAccessible(true);
+        assertNotNull("RankFeed.promotionExtra must resolve on 11.19.0", rankPromo.get(null));
     }
 }

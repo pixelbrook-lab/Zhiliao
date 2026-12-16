@@ -28,6 +28,11 @@ public class FeedAd implements IHook {
     static Class<?> SuperAd;
     static Class<?> BusinessCardData;
     static Class<?> RecommendFeedbackCardData;
+    static Class<?> TemplateRoot;
+    static Class<?> RankFeed;
+    static Field TemplateRoot_promotionExtra;
+    static Field TemplateRoot_brandPromotionExtra;
+    static Field RankFeed_promotionExtra;
     static Class<?> AdFocusData;
     static Class<?> AdFocusDataDeserializer;
     static Class<?> AdFocusView;
@@ -78,6 +83,11 @@ public class FeedAd implements IHook {
         SuperAd = null;
         BusinessCardData = null;
         RecommendFeedbackCardData = null;
+        TemplateRoot = null;
+        RankFeed = null;
+        TemplateRoot_promotionExtra = null;
+        TemplateRoot_brandPromotionExtra = null;
+        RankFeed_promotionExtra = null;
         AdFocusData = null;
         AdFocusDataDeserializer = null;
         AdFocusView = null;
@@ -148,6 +158,26 @@ public class FeedAd implements IHook {
         } catch (ClassNotFoundException ignored) {
         }
         try {
+            TemplateRoot = classLoader.loadClass("com.zhihu.android.api.model.template.TemplateRoot");
+            try {
+                TemplateRoot_promotionExtra = TemplateRoot.getField("promotionExtra");
+            } catch (NoSuchFieldException ignored) {
+            }
+            try {
+                TemplateRoot_brandPromotionExtra = TemplateRoot.getField("brandPromotionExtra");
+            } catch (NoSuchFieldException ignored) {
+            }
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            RankFeed = classLoader.loadClass("com.zhihu.android.api.model.RankFeed");
+            try {
+                RankFeed_promotionExtra = RankFeed.getField("promotionExtra");
+            } catch (NoSuchFieldException ignored) {
+            }
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
             AdFocusData = classLoader.loadClass("com.zhihu.android.adbase.model.AdFocusData");
             AdFocusData_adJson = AdFocusData.getDeclaredField("adJson");
             AdFocusData_adJson.setAccessible(true);
@@ -205,7 +235,9 @@ public class FeedAd implements IHook {
         XposedBridge.hookAllMethods(BasePagingFragment, "postRefreshSucceed", new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
-                if (Helper.prefs.getBoolean("switch_mainswitch", false) && Helper.prefs.getBoolean("switch_feedad", true)) {
+                if (Helper.prefs.getBoolean("switch_mainswitch", false)
+                        && (Helper.prefs.getBoolean("switch_feedad", true)
+                                || Helper.prefs.getBoolean("switch_zhiplus_softad", false))) {
                     if (param.args.length == 0 || param.args[0] == null
                             || !FeedList_data.getDeclaringClass().isInstance(param.args[0]))
                         return;
@@ -219,7 +251,9 @@ public class FeedAd implements IHook {
         XposedHelpers.findAndHookMethod(BasePagingFragment, "insertDataRangeToList", int.class, List.class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                if (Helper.prefs.getBoolean("switch_mainswitch", false) && Helper.prefs.getBoolean("switch_feedad", true)) {
+                if (Helper.prefs.getBoolean("switch_mainswitch", false)
+                        && (Helper.prefs.getBoolean("switch_feedad", true)
+                                || Helper.prefs.getBoolean("switch_zhiplus_softad", false))) {
                     if (param.args.length < 2 || !(param.args[1] instanceof List))
                         return;
                     List<?> list = (List<?>) param.args[1];
@@ -540,11 +574,13 @@ public class FeedAd implements IHook {
             return;
         }
         try {
-            if (hideCloseBtn) {
-                Object tail = sduiLineGetTailElement.invoke(line);
-                if (tail != null && isFeedbackSubtree(tail, 0)) {
+            Object tail = sduiLineGetTailElement.invoke(line);
+            if (tail != null) {
+                if (hideCloseBtn && isFeedbackSubtree(tail, 0)) {
                     sduiElementSetVisible.invoke(tail, false);
                     sduiLineSetTailElement.invoke(line, new Object[]{null});
+                } else {
+                    stripFromLine(tail, depth + 1, hideCloseBtn, hideHotDiscuss);
                 }
             }
             Object elemsObj = sduiLineGetElements.invoke(line);
@@ -656,19 +692,47 @@ public class FeedAd implements IHook {
         }
     }
 
+    private static boolean isCommercialFeedItem(Object item) {
+        if (item == null) {
+            return false;
+        }
+        if (CustomFilter.isCommercialSduiCard(item) || CustomFilter.isCommercialApiTemplateRoot(item)) {
+            return true;
+        }
+        try {
+            if (TemplateRoot != null && TemplateRoot.isInstance(item)) {
+                if (TemplateRoot_promotionExtra != null && TemplateRoot_promotionExtra.get(item) != null) {
+                    return true;
+                }
+                if (TemplateRoot_brandPromotionExtra != null && TemplateRoot_brandPromotionExtra.get(item) != null) {
+                    return true;
+                }
+            }
+            if (RankFeed != null && RankFeed.isInstance(item)
+                    && RankFeed_promotionExtra != null && RankFeed_promotionExtra.get(item) != null) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static void removeFeedAdItems(List<?> list) {
-        boolean hideTopHot = Helper.prefs != null && Helper.prefs.getBoolean("switch_feedtophot", false);
+        boolean removeHardAd = Helper.prefs != null && Helper.prefs.getBoolean("switch_feedad", true);
+        boolean hideTopHot = removeHardAd && Helper.prefs.getBoolean("switch_feedtophot", false);
+        boolean removeZhiPlus = Helper.prefs != null && Helper.prefs.getBoolean("switch_zhiplus_softad", false);
         for (int i = list.size() - 1; i >= 0; i--) {
             Object item = list.get(i);
             if (item == null) {
                 continue;
             }
-            if (FeedAdvert.isInstance(item)
+            boolean isHardAd = removeHardAd && (FeedAdvert.isInstance(item)
                     || (HeaderAd != null && HeaderAd.isInstance(item))
                     || (RecommendBannerInfos != null && RecommendBannerInfos.isInstance(item))
                     || (BusinessCardData != null && BusinessCardData.isInstance(item))
                     || (RecommendFeedbackCardData != null && RecommendFeedbackCardData.isInstance(item))
-                    || (hideTopHot && FeedTopHot != null && FeedTopHot.isInstance(item))) {
+                    || (hideTopHot && FeedTopHot != null && FeedTopHot.isInstance(item)));
+            if (isHardAd || (removeZhiPlus && isCommercialFeedItem(item))) {
                 list.remove(i);
             }
         }

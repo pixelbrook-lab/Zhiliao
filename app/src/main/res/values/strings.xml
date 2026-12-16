@@ -143,6 +143,11 @@
     <string name="hide_comment_atmosphere_summary">屏蔽评论区的「你对该内容下的评论氛围是否满意」调查卡片</string>
     <string name="hide_push_guide_dialog">屏蔽通知权限引导弹窗</string>
     <string name="hide_push_guide_dialog_summary">拦截消息页「开启私信通知」等催开推送权限弹窗</string>
+    <string name="hide_zhiplus_softad">屏蔽知+ 商业软文（实验）</string>
+    <string name="hide_zhiplus_softad_summary">按商业推广凭证拦截伪装成文章/回答的知+ 软广，保留正常专栏；开启前需确认说明</string>
+    <string name="zhiplus_softad_confirm_title">实验功能说明与免责声明</string>
+    <string name="zhiplus_softad_confirm_message">1. 识别原理：依据推荐流卡片下发的商业竞价与监播凭证（promotion / promotion_extra / brand_promotion_extra），过滤伪装成普通「文章 / 回答」的知+ 商业软广，保留未投流的正常专栏。\n\n2. 实验边界：仅对走知乎商业投放的内容生效，自然软文无法识别；若服务端调整字段，可能暂时失效、漏拦或极小概率误判。\n\n3. 免责声明：本项属实验性辅助过滤，由你自主决定是否启用。点击「同意并开启」即视为已知悉上述边界并自愿承担体验影响，随时可在本页关闭恢复。</string>
+    <string name="agree_and_enable">同意并开启</string>
     <string name="hide_vip_nav">隐藏会员导航</string>
     <string name="hide_video_nav">隐藏视频导航</string>
     <string name="hide_follow_nav">隐藏关注导航</string>

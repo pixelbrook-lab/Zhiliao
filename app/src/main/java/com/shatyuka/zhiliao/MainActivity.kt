@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
     private var showUpdateDialog by mutableStateOf(false)
     private var showCompatibilityDialog by mutableStateOf(false)
     private var showCompatibilityReloadDialog by mutableStateOf(false)
+    private var pendingConfirmOption by mutableStateOf<HookOption?>(null)
     private var compatibilityReloadNeeded by mutableStateOf(false)
     private var compatibilityReloading by mutableStateOf(false)
     private var compatibilityEntries by mutableStateOf<List<CompatibilityRegistry.CatalogEntry>>(emptyList())
@@ -236,6 +237,34 @@ class MainActivity : ComponentActivity() {
             availableUpdate?.takeIf { showUpdateDialog }?.let { UpdateDialog(it) }
             if (showCompatibilityDialog) CompatibilityDialog()
             if (showCompatibilityReloadDialog) CompatibilityReloadDialog()
+            pendingConfirmOption?.let { option ->
+                AlertDialog(
+                    onDismissRequest = { pendingConfirmOption = null },
+                    title = { Text(stringResource(option.confirmTitle)) },
+                    text = {
+                        Column(
+                            modifier = Modifier
+                                .heightIn(max = 460.dp)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            Text(stringResource(option.confirmMessage))
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            pendingConfirmOption = null
+                            setHookValue(option.key, true)
+                        }) {
+                            Text(stringResource(R.string.agree_and_enable))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingConfirmOption = null }) {
+                            Text(stringResource(android.R.string.cancel))
+                        }
+                    },
+                )
+            }
             errorMessage?.let { message ->
                 AlertDialog(
                     onDismissRequest = { errorMessage = null },
@@ -274,7 +303,13 @@ class MainActivity : ComponentActivity() {
                     summary = stringResource(option.summary),
                     checked = hookValues[option.key] ?: option.default,
                     enabled = master,
-                ) { setHookValue(option.key, it) }
+                ) { enabled ->
+                    if (enabled && option.confirmTitle != 0 && option.confirmMessage != 0) {
+                        pendingConfirmOption = option
+                    } else {
+                        setHookValue(option.key, enabled)
+                    }
+                }
             }
         }
     }
@@ -936,6 +971,8 @@ class MainActivity : ComponentActivity() {
             val title: Int,
             val summary: Int,
             val default: Boolean = false,
+            val confirmTitle: Int = 0,
+            val confirmMessage: Int = 0,
         )
 
         private data class HookGroup(
@@ -1003,6 +1040,14 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_mine_promo_widgets", R.string.hide_mine_promo_widgets, R.string.hide_mine_promo_widgets_summary, true),
             HookOption("switch_comment_atmosphere", R.string.hide_comment_atmosphere, R.string.hide_comment_atmosphere_summary, true),
             HookOption("switch_push_guide_dialog", R.string.hide_push_guide_dialog, R.string.hide_push_guide_dialog_summary, true),
+            HookOption(
+                "switch_zhiplus_softad",
+                R.string.hide_zhiplus_softad,
+                R.string.hide_zhiplus_softad_summary,
+                default = false,
+                confirmTitle = R.string.zhiplus_softad_confirm_title,
+                confirmMessage = R.string.zhiplus_softad_confirm_message,
+            ),
         )
 
         private val UI_OPTIONS = listOf(
