@@ -6,6 +6,8 @@ import com.shatyuka.zhiliao.Helper;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.shatyuka.zhiliao.xposed.XC_MethodHook;
 import com.shatyuka.zhiliao.xposed.XposedBridge;
@@ -14,6 +16,8 @@ public class HotBanner implements IHook {
     static Class<?> InternalNotificationManager;
     static Class<?> FloatNotificationManager;
     static Class<?> AbstractNotificationView;
+    static Class<?> FloatNotificationViewTextLeft;
+    static Class<?> FloatNotificationViewTextRight;
     static Class<?> UserGuideDelegate;
     static Class<?> PushGuideDialogInterfaceImpl;
     static Class<?> FeedGuideOpenPushDialog;
@@ -28,6 +32,8 @@ public class HotBanner implements IHook {
         InternalNotificationManager = null;
         FloatNotificationManager = null;
         AbstractNotificationView = null;
+        FloatNotificationViewTextLeft = null;
+        FloatNotificationViewTextRight = null;
         UserGuideDelegate = null;
         PushGuideDialogInterfaceImpl = null;
         FeedGuideOpenPushDialog = null;
@@ -41,6 +47,14 @@ public class HotBanner implements IHook {
         }
         try {
             AbstractNotificationView = classLoader.loadClass("com.zhihu.android.app.feed.ui.widget.AbstractNotificationView");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            FloatNotificationViewTextLeft = classLoader.loadClass("com.zhihu.android.app.feed.ui.widget.FloatNotificationViewTextLeft");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            FloatNotificationViewTextRight = classLoader.loadClass("com.zhihu.android.app.feed.ui.widget.FloatNotificationViewTextRight");
         } catch (ClassNotFoundException ignored) {
         }
         try {
@@ -80,6 +94,32 @@ public class HotBanner implements IHook {
         }
     }
 
+    static List<Method> collectNotificationBindMethods() {
+        List<Method> result = new ArrayList<>();
+        Class<?>[] notifViews = new Class<?>[]{
+                AbstractNotificationView,
+                FloatNotificationViewTextLeft,
+                FloatNotificationViewTextRight,
+        };
+        for (Class<?> viewCls : notifViews) {
+            if (viewCls == null) {
+                continue;
+            }
+            for (Method m : viewCls.getDeclaredMethods()) {
+                int mod = m.getModifiers();
+                if (Modifier.isStatic(mod) || Modifier.isAbstract(mod) || Modifier.isNative(mod) || m.isSynthetic()) {
+                    continue;
+                }
+                Class<?>[] pts = m.getParameterTypes();
+                if (pts.length >= 1
+                        && pts[0].getName().startsWith("com.zhihu.android.api.model.InternalNotification")) {
+                    result.add(m);
+                }
+            }
+        }
+        return result;
+    }
+
     @Override
     public void hook() throws Throwable {
         XC_MethodHook blockFloatHook = new XC_MethodHook() {
@@ -111,26 +151,20 @@ public class HotBanner implements IHook {
                     }
                 }
             });
-            for (Method m : AbstractNotificationView.getDeclaredMethods()) {
-                if (Modifier.isStatic(m.getModifiers()) || m.isSynthetic()) {
-                    continue;
-                }
-                Class<?>[] pts = m.getParameterTypes();
-                if (pts.length >= 1
-                        && pts[0].getName().startsWith("com.zhihu.android.api.model.InternalNotification")) {
-                    XposedBridge.hookMethod(m, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (shouldBlockFeedFloatTip()) {
-                                if (param.thisObject instanceof View view) {
-                                    view.setVisibility(View.GONE);
-                                }
-                                param.setResult(null);
-                            }
-                        }
-                    });
+        }
+        XC_MethodHook blockViewBind = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                if (shouldBlockFeedFloatTip()) {
+                    if (param.thisObject instanceof View view) {
+                        view.setVisibility(View.GONE);
+                    }
+                    param.setResult(null);
                 }
             }
+        };
+        for (Method m : collectNotificationBindMethods()) {
+            XposedBridge.hookMethod(m, blockViewBind);
         }
         if (UserGuideDelegate != null) {
             XposedBridge.hookAllMethods(UserGuideDelegate, "fetchUserGuideConfig", blockFloatHook);

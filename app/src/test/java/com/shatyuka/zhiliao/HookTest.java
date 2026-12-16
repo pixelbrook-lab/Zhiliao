@@ -612,6 +612,21 @@ public class HookTest {
         Field absNotifField = HotBanner.class.getDeclaredField("AbstractNotificationView");
         absNotifField.setAccessible(true);
         assertNotNull("AbstractNotificationView must resolve on 11.19.0", absNotifField.get(null));
+        Field floatLeftField = HotBanner.class.getDeclaredField("FloatNotificationViewTextLeft");
+        floatLeftField.setAccessible(true);
+        assertNotNull("FloatNotificationViewTextLeft must resolve on 11.19.0", floatLeftField.get(null));
+        Field floatRightField = HotBanner.class.getDeclaredField("FloatNotificationViewTextRight");
+        floatRightField.setAccessible(true);
+        assertNotNull("FloatNotificationViewTextRight must resolve on 11.19.0", floatRightField.get(null));
+        Method collectBind = HotBanner.class.getDeclaredMethod("collectNotificationBindMethods");
+        collectBind.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<Method> notifBindMethods = (List<Method>) collectBind.invoke(null);
+        assertTrue("Concrete float notification bind methods must resolve on 11.19.0", notifBindMethods.size() >= 2);
+        for (Method bm : notifBindMethods) {
+            assertFalse("Hooked notification method must not be abstract: " + bm, Modifier.isAbstract(bm.getModifiers()));
+            assertFalse("Hooked notification method must not be native: " + bm, Modifier.isNative(bm.getModifiers()));
+        }
         Field userGuideField = HotBanner.class.getDeclaredField("UserGuideDelegate");
         userGuideField.setAccessible(true);
         assertNotNull("UserGuideDelegate must resolve on 11.19.0", userGuideField.get(null));

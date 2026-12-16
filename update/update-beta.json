@@ -12,7 +12,7 @@
         "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.8/Zhiliao_26.12.15-custom.8.apk",
         "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.8/Zhiliao_26.12.15-custom.8.apk"
     ],
-    "sha256": "10d33b7432f14da951ce5f2e100a47dbc84d5584a9b57157412dea57c57ede35",
+    "sha256": "6a2423751ac32161190bac93ccd41851d587cd9f846d7b98f258e675561566b2",
     "changelog": "## 26.12.15-custom.8\n\n- **彻底根治评论氛围满意度问卷复活（`switch_comment_atmosphere`）**：修复 Android 16 ART 内联 5 字节 `getAtmosphereConfig()` 导致的漏拦，改为从 `AtmosphereUIHelper` 插入源头、`setAtmosphereConfig` 写入点、`getAtmosphereConfig` 与 `AtmosphereHolder` 实际绑定方法四层拦截，完整覆盖一级评论列表与二级评论回复页。\n- **「定制净化」新增独立开关：隐藏顶部活动频道标签（`switch_top_activity_tab`，默认开启）**：移除首页顶部导航栏左侧「年度趋势报告」等运营活动标签（`TopTabs.topActivity` 与 `tabType=\"activity\"`），保留关注 / 推荐 / 热榜及自选频道。\n- **「定制净化」新增独立开关：隐藏首页底部悬浮推荐条（`switch_feed_float_tip`，默认开启）**：修复原 `HotBanner` 默认值漏判，全链路拦截推荐页底部浮出的活动/话题图文悬浮卡片与引导气泡（`InternalNotificationManager`、`FloatNotificationManager`、`AbstractNotificationView`、`UserGuideDelegate`）。\n- 同步更新免 Root 内嵌一体包（LSPatch v1.2-492 / API 102）与三件套 Release。\n",
     "publishedAt": "2026-12-16T18:18:00Z"
 }
