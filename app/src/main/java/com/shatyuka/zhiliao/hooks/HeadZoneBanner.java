@@ -18,6 +18,10 @@ public class HeadZoneBanner implements IHook {
     static Class<?> hotTopicClass;
     static Class<?> billboardEntryListClass;
     static Class<?> billboardLanternListClass;
+    static Class<?> rankFeedClass;
+    static Class<?> rankFeedContentClass;
+    static Class<?> rankFeedContentDeserializer;
+    static Class<?> rankFeedViewTotalHolderNew;
     static Class<?> topHotTopicViewHolder;
     static Class<?> hotTopicViewHolder;
     static Class<?> hotListHeadHolder;
@@ -27,6 +31,8 @@ public class HeadZoneBanner implements IHook {
     static Field head_zone;
     static Field headZones;
     static Field rankFeedListData;
+    static Field rankFeedTarget;
+    static Field rankFeedContentHotEvent;
     static Field viewHolderItemView;
     static Method hotTopicGetDisplayTopics;
 
@@ -41,6 +47,10 @@ public class HeadZoneBanner implements IHook {
         hotTopicClass = null;
         billboardEntryListClass = null;
         billboardLanternListClass = null;
+        rankFeedClass = null;
+        rankFeedContentClass = null;
+        rankFeedContentDeserializer = null;
+        rankFeedViewTotalHolderNew = null;
         topHotTopicViewHolder = null;
         hotTopicViewHolder = null;
         hotListHeadHolder = null;
@@ -49,6 +59,8 @@ public class HeadZoneBanner implements IHook {
         head_zone = null;
         headZones = null;
         rankFeedListData = null;
+        rankFeedTarget = null;
+        rankFeedContentHotEvent = null;
         viewHolderItemView = null;
         hotTopicGetDisplayTopics = null;
 
@@ -83,6 +95,23 @@ public class HeadZoneBanner implements IHook {
             billboardLanternListClass = classLoader.loadClass("com.zhihu.android.app.feed.ui.holder.hot.model.BillboardLanternList");
         } catch (ClassNotFoundException ignored) {
         }
+        try {
+            rankFeedClass = classLoader.loadClass("com.zhihu.android.api.model.RankFeed");
+            rankFeedTarget = rankFeedClass.getField("target");
+            rankFeedTarget.setAccessible(true);
+            rankFeedContentClass = classLoader.loadClass("com.zhihu.android.api.model.RankFeedContent");
+            rankFeedContentHotEvent = rankFeedContentClass.getField("hotEvent");
+            rankFeedContentHotEvent.setAccessible(true);
+        } catch (ClassNotFoundException | NoSuchFieldException ignored) {
+        }
+        try {
+            rankFeedContentDeserializer = classLoader.loadClass("com.zhihu.android.api.model.RankFeedContentAutoJacksonDeserializer");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            rankFeedViewTotalHolderNew = classLoader.loadClass("com.zhihu.android.app.feed.ui.holder.hot.RankFeedViewTotalHolderNew");
+        } catch (ClassNotFoundException ignored) {
+        }
 
         try {
             Class<?> viewHolder = classLoader.loadClass("androidx.recyclerview.widget.RecyclerView$ViewHolder");
@@ -112,6 +141,21 @@ public class HeadZoneBanner implements IHook {
         }
     }
 
+    private static void clearHotEventFromRankFeed(Object item) {
+        if (item == null || rankFeedClass == null || rankFeedTarget == null || rankFeedContentHotEvent == null) {
+            return;
+        }
+        if (rankFeedClass.isInstance(item)) {
+            try {
+                Object content = rankFeedTarget.get(item);
+                if (content != null && rankFeedContentClass.isInstance(content)) {
+                    rankFeedContentHotEvent.set(content, null);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     private static void stripHeadEntries(List<?> list) {
         if (list == null) {
             return;
@@ -125,6 +169,8 @@ public class HeadZoneBanner implements IHook {
                     || (billboardLanternListClass != null && billboardLanternListClass.isInstance(item))
                     || (hotTopicClass != null && hotTopicClass.isInstance(item))) {
                 list.remove(i);
+            } else {
+                clearHotEventFromRankFeed(item);
             }
         }
     }
@@ -174,6 +220,38 @@ public class HeadZoneBanner implements IHook {
                 protected void beforeHookedMethod(MethodHookParam param) {
                     if (Helper.prefs != null && Helper.prefs.getBoolean("switch_mainswitch", false)) {
                         param.setResult(Collections.emptyList());
+                    }
+                }
+            });
+        }
+
+        // Hide the per-item "🔥 xxx 人正在热议 >" pill inside Hot List entries (RankFeedContent.hotEvent)
+        if (rankFeedContentDeserializer != null && rankFeedContentClass != null && rankFeedContentHotEvent != null) {
+            XposedBridge.hookAllMethods(rankFeedContentDeserializer, "deserialize", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                        return;
+                    }
+                    Object result = param.getResult();
+                    if (rankFeedContentClass.isInstance(result)) {
+                        try {
+                            rankFeedContentHotEvent.set(result, null);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            });
+        }
+        if (rankFeedViewTotalHolderNew != null) {
+            XposedBridge.hookAllMethods(rankFeedViewTotalHolderNew, "onBindData", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                        return;
+                    }
+                    if (param.args.length > 0) {
+                        clearHotEventFromRankFeed(param.args[0]);
                     }
                 }
             });

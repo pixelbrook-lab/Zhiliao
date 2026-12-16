@@ -35,8 +35,8 @@
 ### 2. 知乎 11.19.0 (41910) 深度界面净化
 - **移除「左右滑动切换回答」**：彻底删除左右滑动切换回答功能及对应设置项，避免误触翻页。
 - **强化「移除下一个回答按钮」**：默认开启，全面拦截知乎 11.x 全系回答页悬浮「下一个回答」按钮。
-- **推荐页净化**：移除顶部焦点活动横幅（`AdFocusData` / `AdFocusView`）、`SuperAd` 广告、首页顶部右侧「听」按钮（完整保留「频道编辑」按钮）及 `FloatNotificationManager` 浮窗通知。
-- **热榜页顶部全清**：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标栏（知乎日报 / 每周必看 / 活动广场，`BillboardEntryList` / `BillbordActivityVH` / `HotListHeadHolder`）及「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），首屏直出热榜第 1 名。
+- **推荐页净化**：移除顶部焦点活动横幅（`AdFocusData` / `AdFocusView`）、`SuperAd` 广告、首页顶部右侧「听」按钮（完整保留「频道编辑」按钮）、`FloatNotificationManager` 浮窗通知，以及推荐卡片右下角 `×`（`Action$Type.Feedback`）防误触按钮与卡片底部「🔥 … 人正在热议 >」胶囊条。
+- **热榜页顶部与条目净化**：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标栏（知乎日报 / 每周必看 / 活动广场，`BillboardEntryList` / `BillbordActivityVH` / `HotListHeadHolder`）、「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），以及热榜条目底部「🔥 … 人正在热议 >」胶囊条（`RankFeedContent.hotEvent`），首屏直出纯热榜。
 - **关注页净化**：屏蔽「发现好友」卡片，保留「精选 / 最新 / 想法」完整内容。
 - **消息页免打扰**：拦截 `PushGuideDialogInterfaceImpl` 与 `FeedGuideOpenPushDialog`（安全触发 `onDialogDismiss` 回调避免阻塞弹窗队列），屏蔽「开启私信通知」等催开推送引导弹窗。
 - **「我的」页净化**：隐藏横向服务区中的「开通盐选会员」「开通知识会员」「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」等实用入口。
@@ -96,7 +96,7 @@ cd Zhiliao
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.3.apk \
+  -m Zhiliao_26.12.15-custom.4.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

@@ -9,6 +9,7 @@ import com.shatyuka.zhiliao.Helper;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.shatyuka.zhiliao.xposed.XC_MethodHook;
@@ -32,6 +33,36 @@ public class FeedAd implements IHook {
     static Class<?> AdFocusView;
     static Field AdFocusData_adJson;
 
+    // 11.x SDUI recommend card clutter removal ("×" feedback button & "🔥 ...人正在热议 >" pill)
+    static Class<?> SDUICard;
+    static Class<?> SDUIEngine;
+    static Class<?> SduiCardModel;
+    static Class<?> SduiLineModel;
+    static Class<?> SduiElement;
+    static Class<?> SduiTextElement;
+    static Class<?> SduiRichText;
+    static Class<?> SduiTextImage;
+    static Class<?> SduiButtonElement;
+    static Class<?> SduiViewElement;
+    static Class<?> SduiDividerElement;
+    static Object sduiFeedbackActionType;
+    static Method sduiCardGetElements;
+    static Method sduiCardSetElements;
+    static Method sduiLineGetElements;
+    static Method sduiLineSetElements;
+    static Method sduiLineGetTailElement;
+    static Method sduiLineSetTailElement;
+    static Method sduiRichTextGetElements;
+    static Method sduiRichTextGetText;
+    static Method sduiTextImageGetText;
+    static Method sduiButtonGetText;
+    static Method sduiElementChildren;
+    static Method sduiElementGetAction;
+    static Method sduiElementSetVisible;
+    static Method sduiActionGetType;
+    static Method sduiTextGetText;
+    static Method sduiTextGetRichText;
+
     static Field FeedList_data;
 
     @Override
@@ -51,6 +82,34 @@ public class FeedAd implements IHook {
         AdFocusDataDeserializer = null;
         AdFocusView = null;
         AdFocusData_adJson = null;
+        SDUICard = null;
+        SDUIEngine = null;
+        SduiCardModel = null;
+        SduiLineModel = null;
+        SduiElement = null;
+        SduiTextElement = null;
+        SduiRichText = null;
+        SduiTextImage = null;
+        SduiButtonElement = null;
+        SduiViewElement = null;
+        SduiDividerElement = null;
+        sduiFeedbackActionType = null;
+        sduiCardGetElements = null;
+        sduiCardSetElements = null;
+        sduiLineGetElements = null;
+        sduiLineSetElements = null;
+        sduiLineGetTailElement = null;
+        sduiLineSetTailElement = null;
+        sduiRichTextGetElements = null;
+        sduiRichTextGetText = null;
+        sduiTextImageGetText = null;
+        sduiButtonGetText = null;
+        sduiElementChildren = null;
+        sduiElementGetAction = null;
+        sduiElementSetVisible = null;
+        sduiActionGetType = null;
+        sduiTextGetText = null;
+        sduiTextGetRichText = null;
         BasePagingFragment = classLoader.loadClass("com.zhihu.android.app.ui.fragment.paging.BasePagingFragment");
         try {
             FeedAdvert = classLoader.loadClass("com.zhihu.android.api.model.FeedAdvert");
@@ -101,6 +160,41 @@ public class FeedAd implements IHook {
         try {
             AdFocusView = classLoader.loadClass("com.zhihu.android.ad_card.view.focus.AdFocusView");
         } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            SDUICard = classLoader.loadClass("com.zhihu.android.app.feed.ui.holder.template.optimal.SDUICard");
+            SDUIEngine = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.SDUI");
+            SduiCardModel = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.Card");
+            SduiLineModel = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.Line");
+            SduiElement = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.Element");
+            SduiTextElement = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.TextElement");
+            SduiRichText = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.RichText");
+            SduiTextImage = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.TextImage");
+            SduiButtonElement = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.ButtonElement");
+            SduiViewElement = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.ViewElement");
+            SduiDividerElement = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.DividerElement");
+            Class<?> actionClass = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.Action");
+            Class<?> actionTypeClass = classLoader.loadClass("com.zhihu.android.ui.shared.sdui.model.Action$Type");
+            sduiFeedbackActionType = actionTypeClass.getField("Feedback").get(null);
+            sduiCardGetElements = SduiCardModel.getMethod("getElements");
+            sduiCardSetElements = SduiCardModel.getMethod("setElements", List.class);
+            sduiLineGetElements = SduiLineModel.getMethod("getElements");
+            sduiLineSetElements = SduiLineModel.getMethod("setElements", List.class);
+            sduiLineGetTailElement = SduiLineModel.getMethod("getTailElement");
+            sduiLineSetTailElement = SduiLineModel.getMethod("setTailElement", SduiElement);
+            sduiRichTextGetElements = SduiRichText.getMethod("getElements");
+            sduiRichTextGetText = SduiRichText.getMethod("getText");
+            sduiTextImageGetText = SduiTextImage.getMethod("getText");
+            sduiButtonGetText = SduiButtonElement.getMethod("getText");
+            sduiElementChildren = SduiElement.getMethod("children");
+            sduiElementGetAction = SduiElement.getMethod("getAction");
+            sduiElementSetVisible = SduiElement.getMethod("setVisible", boolean.class);
+            sduiActionGetType = actionClass.getMethod("getType");
+            sduiTextGetText = SduiTextElement.getMethod("getText");
+            sduiTextGetRichText = SduiTextElement.getMethod("getRichText");
+        } catch (Throwable ignored) {
+            SDUICard = null;
+            SDUIEngine = null;
         }
 
         FeedList_data = classLoader.loadClass("com.zhihu.android.api.model.FeedList").getField("data");
@@ -252,6 +346,282 @@ public class FeedAd implements IHook {
                     });
                 }
             }
+        }
+
+        // Clean SDUI recommend cards: remove bottom-right "×" (Feedback) buttons and bottom "🔥 ...正在热议 >" pills
+        if (SDUICard != null && SduiCardModel != null) {
+            XposedBridge.hookAllMethods(SDUICard, "onBindData", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (Helper.prefs == null
+                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
+                            || !Helper.prefs.getBoolean("switch_feedad", true)) {
+                        return;
+                    }
+                    if (param.args.length > 0 && SduiCardModel.isInstance(param.args[0])) {
+                        sanitizeSduiCard(param.args[0]);
+                    }
+                }
+            });
+        }
+        if (SDUIEngine != null && SduiCardModel != null && SduiElement != null) {
+            for (Method method : SDUIEngine.getDeclaredMethods()) {
+                Class<?>[] types = method.getParameterTypes();
+                if (types.length == 3 && Context.class.isAssignableFrom(types[0])
+                        && types[1] == SduiElement && types[2] == boolean.class) {
+                    XposedBridge.hookMethod(method, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            if (Helper.prefs == null
+                                    || !Helper.prefs.getBoolean("switch_mainswitch", false)
+                                    || !Helper.prefs.getBoolean("switch_feedad", true)) {
+                                return;
+                            }
+                            if (param.args.length > 1 && SduiCardModel.isInstance(param.args[1])) {
+                                sanitizeSduiCard(param.args[1]);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    static boolean isHotDiscussionBannerText(String text) {
+        return text != null
+                && text.length() <= 140
+                && text.contains("正在热议")
+                && !text.contains("赞同")
+                && !text.contains("收藏");
+    }
+
+    private static boolean isHotDiscussionSubtree(Object el) {
+        if (el == null || (SduiTextElement != null && SduiTextElement.isInstance(el))) {
+            return false;
+        }
+        StringBuilder sb = new StringBuilder();
+        collectElementText(el, sb, 0);
+        return isHotDiscussionBannerText(sb.toString());
+    }
+
+    private static boolean isSpacerElement(Object el) {
+        return el != null
+                && ((SduiViewElement != null && SduiViewElement.isInstance(el))
+                        || (SduiDividerElement != null && SduiDividerElement.isInstance(el)));
+    }
+
+    private static boolean hasFeedbackAction(Object el) {
+        if (el == null || sduiElementGetAction == null || sduiActionGetType == null || sduiFeedbackActionType == null) {
+            return false;
+        }
+        try {
+            Object action = sduiElementGetAction.invoke(el);
+            if (action != null) {
+                Object type = sduiActionGetType.invoke(action);
+                if (sduiFeedbackActionType.equals(type)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static List<Object> getDirectChildren(Object el) {
+        ArrayList<Object> out = new ArrayList<>();
+        if (el == null) {
+            return out;
+        }
+        try {
+            if (SduiLineModel != null && SduiLineModel.isInstance(el)) {
+                Object list = sduiLineGetElements.invoke(el);
+                if (list instanceof List<?>) {
+                    out.addAll((List<?>) list);
+                }
+                Object tail = sduiLineGetTailElement.invoke(el);
+                if (tail != null) {
+                    out.add(tail);
+                }
+                return out;
+            }
+            if (SduiRichText != null && SduiRichText.isInstance(el)) {
+                Object t = sduiRichTextGetText.invoke(el);
+                if (t != null) {
+                    out.add(t);
+                }
+                Object list = sduiRichTextGetElements.invoke(el);
+                if (list instanceof List<?>) {
+                    out.addAll((List<?>) list);
+                }
+                return out;
+            }
+            if (SduiTextImage != null && SduiTextImage.isInstance(el)) {
+                Object t = sduiTextImageGetText.invoke(el);
+                if (t != null) {
+                    out.add(t);
+                }
+                return out;
+            }
+            if (SduiButtonElement != null && SduiButtonElement.isInstance(el)) {
+                Object t = sduiButtonGetText.invoke(el);
+                if (t != null) {
+                    out.add(t);
+                }
+                return out;
+            }
+            if (sduiElementChildren != null) {
+                Object children = sduiElementChildren.invoke(el);
+                if (children instanceof List<?>) {
+                    out.addAll((List<?>) children);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    private static boolean isFeedbackSubtree(Object el, int depth) {
+        if (el == null || depth > 4) {
+            return false;
+        }
+        if (hasFeedbackAction(el)) {
+            return true;
+        }
+        if (SduiLineModel != null && SduiLineModel.isInstance(el)) {
+            List<Object> children = getDirectChildren(el);
+            if (children.isEmpty()) {
+                return false;
+            }
+            int meaningful = 0;
+            for (Object child : children) {
+                if (child == null || isSpacerElement(child)) {
+                    continue;
+                }
+                meaningful++;
+                if (!isFeedbackSubtree(child, depth + 1)) {
+                    return false;
+                }
+            }
+            return meaningful > 0;
+        }
+        return false;
+    }
+
+    private static void collectElementText(Object el, StringBuilder out, int depth) {
+        if (el == null || depth > 6 || out.length() > 160) {
+            return;
+        }
+        try {
+            if (SduiTextElement != null && SduiTextElement.isInstance(el)) {
+                Object t = sduiTextGetText.invoke(el);
+                if (t instanceof String && !((String) t).isEmpty()) {
+                    out.append((String) t);
+                } else {
+                    Object rt = sduiTextGetRichText.invoke(el);
+                    if (rt != null) {
+                        out.append(rt.toString());
+                    }
+                }
+                return;
+            }
+            for (Object child : getDirectChildren(el)) {
+                collectElementText(child, out, depth + 1);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void stripFeedbackFromLine(Object line, int depth) {
+        if (line == null || depth > 6 || SduiLineModel == null || !SduiLineModel.isInstance(line)) {
+            return;
+        }
+        try {
+            Object tail = sduiLineGetTailElement.invoke(line);
+            if (tail != null && isFeedbackSubtree(tail, 0)) {
+                sduiElementSetVisible.invoke(tail, false);
+                sduiLineSetTailElement.invoke(line, new Object[]{null});
+            }
+            Object elemsObj = sduiLineGetElements.invoke(line);
+            if (elemsObj instanceof List<?> elems && !elems.isEmpty()) {
+                ArrayList<Object> kept = null;
+                for (int i = 0; i < elems.size(); i++) {
+                    Object child = elems.get(i);
+                    if (isFeedbackSubtree(child, 0) || isHotDiscussionSubtree(child)) {
+                        try {
+                            sduiElementSetVisible.invoke(child, false);
+                        } catch (Throwable ignored) {
+                        }
+                        if (kept == null) {
+                            kept = new ArrayList<>(elems.size());
+                            for (int j = 0; j < i; j++) {
+                                kept.add(elems.get(j));
+                            }
+                        }
+                        if (isHotDiscussionSubtree(child) && !kept.isEmpty() && isSpacerElement(kept.get(kept.size() - 1))) {
+                            kept.remove(kept.size() - 1);
+                        }
+                    } else {
+                        stripFeedbackFromLine(child, depth + 1);
+                        if (kept != null) {
+                            kept.add(child);
+                        }
+                    }
+                }
+                if (kept != null) {
+                    sduiLineSetElements.invoke(line, kept);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void sanitizeSduiCard(Object card) {
+        if (card == null || sduiCardGetElements == null || sduiCardSetElements == null) {
+            return;
+        }
+        try {
+            Object elemsObj = sduiCardGetElements.invoke(card);
+            if (!(elemsObj instanceof List<?> elems) || elems.isEmpty()) {
+                return;
+            }
+            ArrayList<Object> kept = new ArrayList<>(elems.size());
+            boolean modified = false;
+            for (int i = 0; i < elems.size(); i++) {
+                Object el = elems.get(i);
+                if (el == null) {
+                    continue;
+                }
+                if (isFeedbackSubtree(el, 0)) {
+                    try {
+                        sduiElementSetVisible.invoke(el, false);
+                    } catch (Throwable ignored) {
+                    }
+                    modified = true;
+                    continue;
+                }
+                // Check bottom-row "🔥 xxx 人正在热议 >" pill (never touches title/body TextElements)
+                if (i >= 2 && (SduiTextElement == null || !SduiTextElement.isInstance(el))) {
+                    StringBuilder sb = new StringBuilder();
+                    collectElementText(el, sb, 0);
+                    if (isHotDiscussionBannerText(sb.toString())) {
+                        try {
+                            sduiElementSetVisible.invoke(el, false);
+                        } catch (Throwable ignored) {
+                        }
+                        if (!kept.isEmpty() && isSpacerElement(kept.get(kept.size() - 1))) {
+                            kept.remove(kept.size() - 1);
+                        }
+                        modified = true;
+                        continue;
+                    }
+                }
+                stripFeedbackFromLine(el, 0);
+                kept.add(el);
+            }
+            if (modified) {
+                sduiCardSetElements.invoke(card, kept);
+            }
+        } catch (Throwable ignored) {
         }
     }
 

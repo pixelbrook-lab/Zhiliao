@@ -585,6 +585,12 @@ public class HookTest {
         Field hotHeadLineField = HeadZoneBanner.class.getDeclaredField("hotHeadLineHolder");
         hotHeadLineField.setAccessible(true);
         assertNotNull("HotHeadLineHolder must resolve on 11.19.0", hotHeadLineField.get(null));
+        Field rankHotEventField = HeadZoneBanner.class.getDeclaredField("rankFeedContentHotEvent");
+        rankHotEventField.setAccessible(true);
+        assertNotNull("RankFeedContent.hotEvent must resolve on 11.19.0", rankHotEventField.get(null));
+        Field rankHolderField = HeadZoneBanner.class.getDeclaredField("rankFeedViewTotalHolderNew");
+        rankHolderField.setAccessible(true);
+        assertNotNull("RankFeedViewTotalHolderNew must resolve on 11.19.0", rankHolderField.get(null));
         Field hotHeadHolderField = HeadZoneBanner.class.getDeclaredField("hotListHeadHolder");
         hotHeadHolderField.setAccessible(true);
         assertNotNull("HotListHeadHolder must resolve on 11.19.0", hotHeadHolderField.get(null));
@@ -615,5 +621,56 @@ public class HookTest {
         Field focusViewField = FeedAd.class.getDeclaredField("AdFocusView");
         focusViewField.setAccessible(true);
         assertNotNull("AdFocusView must resolve on 11.19.0", focusViewField.get(null));
+        Field sduiCardField = FeedAd.class.getDeclaredField("SDUICard");
+        sduiCardField.setAccessible(true);
+        assertNotNull("SDUICard must resolve on 11.19.0", sduiCardField.get(null));
+        Field sduiFeedbackField = FeedAd.class.getDeclaredField("sduiFeedbackActionType");
+        sduiFeedbackField.setAccessible(true);
+        assertNotNull("SDUI Action.Type.Feedback must resolve on 11.19.0", sduiFeedbackField.get(null));
+
+        // Behavioral verification on real 11.19.0 SDUI Card/Line/Action models
+        Class<?> cardCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.Card");
+        Class<?> lineCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.Line");
+        Class<?> textCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.TextElement");
+        Class<?> imgCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.ImageElement");
+        Class<?> viewCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.ViewElement");
+        Class<?> actionCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.Action");
+        Class<?> actionTypeCls = cl.loadClass("com.zhihu.android.ui.shared.sdui.model.Action$Type");
+
+        Object titleEl = textCls.getConstructor().newInstance();
+        textCls.getMethod("setText", String.class).invoke(titleEl, "如何评价新模型");
+        Object bodyEl = textCls.getConstructor().newInstance();
+        textCls.getMethod("setText", String.class).invoke(bodyEl, "正文摘要内容");
+
+        Object voteEl = textCls.getConstructor().newInstance();
+        textCls.getMethod("setText", String.class).invoke(voteEl, "165");
+        Object closeImg = imgCls.getConstructor().newInstance();
+        Object feedbackAction = actionCls.getConstructor().newInstance();
+        actionCls.getMethod("setType", actionTypeCls).invoke(feedbackAction, actionTypeCls.getField("Feedback").get(null));
+        imgCls.getMethod("setAction", actionCls).invoke(closeImg, feedbackAction);
+        Object closeWrap = lineCls.getConstructor().newInstance();
+        lineCls.getMethod("setElements", List.class).invoke(closeWrap, new java.util.ArrayList<>(java.util.Collections.singletonList(closeImg)));
+
+        Object actionRow = lineCls.getConstructor().newInstance();
+        lineCls.getMethod("setElements", List.class).invoke(actionRow, new java.util.ArrayList<>(java.util.Arrays.asList(voteEl, closeWrap)));
+
+        Object spacer = viewCls.getConstructor().newInstance();
+        Object hotText = textCls.getConstructor().newInstance();
+        textCls.getMethod("setText", String.class).invoke(hotText, "家长群接龙驱逐9岁骨折... 991 万人正在热议");
+        Object hotRow = lineCls.getConstructor().newInstance();
+        lineCls.getMethod("setElements", List.class).invoke(hotRow, new java.util.ArrayList<>(java.util.Collections.singletonList(hotText)));
+
+        Object card = cardCls.getConstructor().newInstance();
+        cardCls.getMethod("setElements", List.class).invoke(card, new java.util.ArrayList<>(java.util.Arrays.asList(titleEl, bodyEl, actionRow, spacer, hotRow)));
+
+        Method sanitize = FeedAd.class.getDeclaredMethod("sanitizeSduiCard", Object.class);
+        sanitize.setAccessible(true);
+        sanitize.invoke(null, card);
+
+        List<?> afterCardElems = (List<?>) cardCls.getMethod("getElements").invoke(card);
+        assertEquals("Hot discussion pill and preceding spacer must be removed while keeping title/body/actions", 3, afterCardElems.size());
+        List<?> afterActionRow = (List<?>) lineCls.getMethod("getElements").invoke(actionRow);
+        assertEquals("Bottom-right Feedback X button wrapper must be removed while keeping vote button", 1, afterActionRow.size());
+        assertEquals(voteEl, afterActionRow.get(0));
     }
 }
