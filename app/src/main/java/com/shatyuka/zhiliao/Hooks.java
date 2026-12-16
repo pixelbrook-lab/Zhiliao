@@ -36,6 +36,7 @@ import com.shatyuka.zhiliao.hooks.StatusBar;
 import com.shatyuka.zhiliao.hooks.Tag;
 import com.shatyuka.zhiliao.hooks.TemplateAdView;
 import com.shatyuka.zhiliao.hooks.ThirdPartyLogin;
+import com.shatyuka.zhiliao.hooks.TopActivityTab;
 import com.shatyuka.zhiliao.hooks.TopAudioButton;
 import com.shatyuka.zhiliao.hooks.VIPBanner;
 import com.shatyuka.zhiliao.hooks.WebView;
@@ -73,6 +74,7 @@ public class Hooks {
             new MineHybridView(),
             new FollowButton(),
             new FollowDiscoverFriend(),
+            new TopActivityTab(),
             new TopAudioButton(),
             new FullScreen(),
             new AutoRefresh(),

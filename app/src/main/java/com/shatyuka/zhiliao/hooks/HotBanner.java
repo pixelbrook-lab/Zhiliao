@@ -1,8 +1,11 @@
 package com.shatyuka.zhiliao.hooks;
 
+import android.view.View;
+
 import com.shatyuka.zhiliao.Helper;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 import com.shatyuka.zhiliao.xposed.XC_MethodHook;
 import com.shatyuka.zhiliao.xposed.XposedBridge;
@@ -10,6 +13,8 @@ import com.shatyuka.zhiliao.xposed.XposedBridge;
 public class HotBanner implements IHook {
     static Class<?> InternalNotificationManager;
     static Class<?> FloatNotificationManager;
+    static Class<?> AbstractNotificationView;
+    static Class<?> UserGuideDelegate;
     static Class<?> PushGuideDialogInterfaceImpl;
     static Class<?> FeedGuideOpenPushDialog;
 
@@ -22,6 +27,8 @@ public class HotBanner implements IHook {
     public void init(ClassLoader classLoader) throws Throwable {
         InternalNotificationManager = null;
         FloatNotificationManager = null;
+        AbstractNotificationView = null;
+        UserGuideDelegate = null;
         PushGuideDialogInterfaceImpl = null;
         FeedGuideOpenPushDialog = null;
         try {
@@ -30,6 +37,14 @@ public class HotBanner implements IHook {
         }
         try {
             FloatNotificationManager = classLoader.loadClass("com.zhihu.android.app.feed.notification.FloatNotificationManager");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            AbstractNotificationView = classLoader.loadClass("com.zhihu.android.app.feed.ui.widget.AbstractNotificationView");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            UserGuideDelegate = classLoader.loadClass("com.zhihu.android.app.feed.ui2.feed.delegates.feed.userguidedelegate.UserGuideDelegate");
         } catch (ClassNotFoundException ignored) {
         }
         try {
@@ -45,6 +60,13 @@ public class HotBanner implements IHook {
                 && PushGuideDialogInterfaceImpl == null) {
             throw new ClassNotFoundException("InternalNotificationManager / FloatNotificationManager");
         }
+    }
+
+    private static boolean shouldBlockFeedFloatTip() {
+        return Helper.prefs != null
+                && Helper.prefs.getBoolean("switch_mainswitch", false)
+                && (Helper.prefs.getBoolean("switch_feed_float_tip", true)
+                        || Helper.prefs.getBoolean("switch_hotbanner", false));
     }
 
     private static void notifyDismissCallback(Object callback) {
@@ -63,10 +85,7 @@ public class HotBanner implements IHook {
         XC_MethodHook blockFloatHook = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                if (Helper.prefs != null
-                        && Helper.prefs.getBoolean("switch_mainswitch", false)
-                        && (Helper.prefs.getBoolean("switch_hotbanner", false)
-                                || Helper.prefs.getBoolean("switch_feedad", false))) {
+                if (shouldBlockFeedFloatTip()) {
                     param.setResult(null);
                 }
             }
@@ -74,12 +93,56 @@ public class HotBanner implements IHook {
 
         if (InternalNotificationManager != null) {
             XposedBridge.hookAllMethods(InternalNotificationManager, "fetchFloatNotification", blockFloatHook);
+            XposedBridge.hookAllMethods(InternalNotificationManager, "showInternalNotification", blockFloatHook);
         }
         if (FloatNotificationManager != null) {
             XposedBridge.hookAllMethods(FloatNotificationManager, "fetchAndShow", blockFloatHook);
             XposedBridge.hookAllMethods(FloatNotificationManager, "showIfExistUnConsumeWindow", blockFloatHook);
             XposedBridge.hookAllMethods(FloatNotificationManager, "transformToHomeWindow", blockFloatHook);
             XposedBridge.hookAllMethods(FloatNotificationManager, "transformToPicTextWindow", blockFloatHook);
+            XposedBridge.hookAllMethods(FloatNotificationManager, "consumeWindow", blockFloatHook);
+        }
+        if (AbstractNotificationView != null) {
+            XposedBridge.hookAllConstructors(AbstractNotificationView, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (shouldBlockFeedFloatTip() && param.thisObject instanceof View view) {
+                        view.setVisibility(View.GONE);
+                    }
+                }
+            });
+            for (Method m : AbstractNotificationView.getDeclaredMethods()) {
+                if (Modifier.isStatic(m.getModifiers()) || m.isSynthetic()) {
+                    continue;
+                }
+                Class<?>[] pts = m.getParameterTypes();
+                if (pts.length >= 1
+                        && pts[0].getName().startsWith("com.zhihu.android.api.model.InternalNotification")) {
+                    XposedBridge.hookMethod(m, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            if (shouldBlockFeedFloatTip()) {
+                                if (param.thisObject instanceof View view) {
+                                    view.setVisibility(View.GONE);
+                                }
+                                param.setResult(null);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+        if (UserGuideDelegate != null) {
+            XposedBridge.hookAllMethods(UserGuideDelegate, "fetchUserGuideConfig", blockFloatHook);
+            XposedBridge.hookAllMethods(UserGuideDelegate, "showUserGuide", blockFloatHook);
+            XposedBridge.hookAllMethods(UserGuideDelegate, "canShowUserGuide", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (shouldBlockFeedFloatTip()) {
+                        param.setResult(Boolean.FALSE);
+                    }
+                }
+            });
         }
 
         // Suppress "开启私信通知 / 开启推送通知" permission nag dialogs across message/feed/answer pages

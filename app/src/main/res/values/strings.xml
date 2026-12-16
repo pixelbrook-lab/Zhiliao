@@ -126,6 +126,10 @@
     <string name="hide_follow_discover_friend_summary">移除关注页顶部的发现好友与最近常看横栏</string>
     <string name="hide_top_audio">隐藏顶部右侧「听」按钮</string>
     <string name="hide_top_audio_summary">移除首页顶部导航栏最右侧的听知乎入口，保留频道编辑按钮</string>
+    <string name="hide_top_activity_tab">隐藏顶部活动频道标签</string>
+    <string name="hide_top_activity_tab_summary">移除首页顶部左侧「年度趋势报告」等运营活动标签，保留关注 / 推荐 / 热榜</string>
+    <string name="hide_feed_float_tip">隐藏首页底部悬浮推荐条</string>
+    <string name="hide_feed_float_tip_summary">拦截推荐页底部浮出的活动/话题图文悬浮卡片与引导气泡</string>
     <string name="custom_settings">定制净化</string>
     <string name="hide_feed_focus_banner">隐藏推荐页顶部焦点横幅</string>
     <string name="hide_feed_focus_banner_summary">移除推荐页顶部的活动推广焦点图横幅</string>

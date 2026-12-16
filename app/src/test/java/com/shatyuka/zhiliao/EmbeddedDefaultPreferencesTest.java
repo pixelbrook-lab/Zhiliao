@@ -47,8 +47,10 @@ public class EmbeddedDefaultPreferencesTest {
         assertTrue(prefs.getBoolean("switch_feedad", false));
         assertTrue(prefs.getBoolean("switch_nextanswer", false));
         assertTrue(prefs.getBoolean("switch_follow_discover_friend", false));
+        assertTrue(prefs.getBoolean("switch_top_activity_tab", false));
         assertTrue(prefs.getBoolean("switch_top_audio", false));
         assertTrue(prefs.getBoolean("switch_feed_focus_banner", false));
+        assertTrue(prefs.getBoolean("switch_feed_float_tip", false));
         assertTrue(prefs.getBoolean("switch_feed_close_btn", false));
         assertTrue(prefs.getBoolean("switch_hot_discussion_pill", false));
         assertTrue(prefs.getBoolean("switch_hot_top_clutter", false));

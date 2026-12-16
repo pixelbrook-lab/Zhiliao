@@ -1031,8 +1031,10 @@ class MainActivity : ComponentActivity() {
         private val CUSTOM_OPTIONS = listOf(
             HookOption("switch_nextanswer", R.string.hide_next_answer, R.string.hide_next_answer_summary, true),
             HookOption("switch_follow_discover_friend", R.string.hide_follow_discover_friend, R.string.hide_follow_discover_friend_summary, true),
+            HookOption("switch_top_activity_tab", R.string.hide_top_activity_tab, R.string.hide_top_activity_tab_summary, true),
             HookOption("switch_top_audio", R.string.hide_top_audio, R.string.hide_top_audio_summary, true),
             HookOption("switch_feed_focus_banner", R.string.hide_feed_focus_banner, R.string.hide_feed_focus_banner_summary, true),
+            HookOption("switch_feed_float_tip", R.string.hide_feed_float_tip, R.string.hide_feed_float_tip_summary, true),
             HookOption("switch_feed_close_btn", R.string.hide_feed_close_btn, R.string.hide_feed_close_btn_summary, true),
             HookOption("switch_hot_discussion_pill", R.string.hide_hot_discussion_pill, R.string.hide_hot_discussion_pill_summary, true),
             HookOption("switch_hot_top_clutter", R.string.hide_hot_top_clutter, R.string.hide_hot_top_clutter_summary, true),

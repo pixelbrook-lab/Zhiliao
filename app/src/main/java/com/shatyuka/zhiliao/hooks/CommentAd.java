@@ -9,6 +9,8 @@ import com.shatyuka.zhiliao.Helper;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.shatyuka.zhiliao.xposed.XC_MethodHook;
 import com.shatyuka.zhiliao.xposed.XposedBridge;
@@ -17,7 +19,12 @@ import com.shatyuka.zhiliao.xposed.XposedHelpers;
 public class CommentAd implements IHook {
     static Class<?> CommentListAd;
     static Class<?> AtmosphereHolder;
+    static Class<?> AtmosphereUIHelper;
+    static Class<?> CommentResponseBean;
     static Method getAtmosphereConfig;
+    static Method setAtmosphereConfig;
+    static final List<Method> atmosphereHelperMethods = new ArrayList<>();
+    static Method atmosphereHolderBindMethod;
     static Field viewHolderItemView;
 
     @Override
@@ -29,7 +36,12 @@ public class CommentAd implements IHook {
     public void init(ClassLoader classLoader) throws Throwable {
         CommentListAd = null;
         AtmosphereHolder = null;
+        AtmosphereUIHelper = null;
+        CommentResponseBean = null;
         getAtmosphereConfig = null;
+        setAtmosphereConfig = null;
+        atmosphereHelperMethods.clear();
+        atmosphereHolderBindMethod = null;
         viewHolderItemView = null;
 
         try {
@@ -38,7 +50,8 @@ public class CommentAd implements IHook {
             CommentListAd = classLoader.loadClass("com.zhihu.android.adbase.model.CommentListAd");
         }
 
-        // 11.x CommentListFragment: suppress "你对该内容下的评论氛围是否满意？" survey cards via stable reflection
+        // 11.x CommentListFragment (covers both root comments and sub-comment reply sheets):
+        // Discover AtmosphereUIHelper + response bean via stable reflection (avoid hooking only 5-byte ART-inlined getter).
         try {
             Class<?> commentListFragment = classLoader.loadClass("com.zhihu.android.comment_for_v7.view.CommentListFragment");
             for (Field field : commentListFragment.getDeclaredFields()) {
@@ -59,13 +72,38 @@ public class CommentAd implements IHook {
                         if (cfgMethod.getParameterCount() == 0 && !Modifier.isStatic(cfgMethod.getModifiers())) {
                             cfgMethod.setAccessible(true);
                             getAtmosphereConfig = cfgMethod;
+                            CommentResponseBean = paramType;
+                            AtmosphereUIHelper = helperType;
                             break;
                         }
                     } catch (NoSuchMethodException ignored) {
                     }
                 }
-                if (getAtmosphereConfig != null) {
+                if (AtmosphereUIHelper != null) {
                     break;
+                }
+            }
+
+            if (CommentResponseBean != null) {
+                for (Method m : CommentResponseBean.getDeclaredMethods()) {
+                    if ("setAtmosphereConfig".equals(m.getName()) && m.getParameterCount() == 1) {
+                        m.setAccessible(true);
+                        setAtmosphereConfig = m;
+                        break;
+                    }
+                }
+            }
+
+            if (AtmosphereUIHelper != null && CommentResponseBean != null) {
+                for (Method m : AtmosphereUIHelper.getDeclaredMethods()) {
+                    if (Modifier.isStatic(m.getModifiers()) || m.isSynthetic()) {
+                        continue;
+                    }
+                    Class<?>[] pts = m.getParameterTypes();
+                    if (pts.length == 1 && pts[0] == CommentResponseBean) {
+                        m.setAccessible(true);
+                        atmosphereHelperMethods.add(m);
+                    }
                 }
             }
         } catch (Throwable ignored) {
@@ -75,6 +113,57 @@ public class CommentAd implements IHook {
             AtmosphereHolder = classLoader.loadClass("com.zhihu.android.comment_for_v7.view.holder.AtmosphereHolder");
             Class<?> viewHolder = classLoader.loadClass("androidx.recyclerview.widget.RecyclerView$ViewHolder");
             viewHolderItemView = viewHolder.getField("itemView");
+            for (Method m : AtmosphereHolder.getDeclaredMethods()) {
+                if (Modifier.isStatic(m.getModifiers()) || m.isSynthetic() || m.isBridge()) {
+                    continue;
+                }
+                Class<?>[] pts = m.getParameterTypes();
+                if (pts.length == 1
+                        && m.getReturnType() == void.class
+                        && pts[0] != Object.class
+                        && !pts[0].isPrimitive()
+                        && !pts[0].getName().startsWith("com.zhihu.android.comment_for_v7.view.holder.")) {
+                    m.setAccessible(true);
+                    atmosphereHolderBindMethod = m;
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean shouldHideAtmosphere() {
+        return Helper.prefs != null
+                && Helper.prefs.getBoolean("switch_mainswitch", false)
+                && Helper.prefs.getBoolean("switch_comment_atmosphere", true);
+    }
+
+    private static void collapseHolderView(Object holder) {
+        if (holder == null || viewHolderItemView == null) {
+            return;
+        }
+        try {
+            Object itemView = viewHolderItemView.get(holder);
+            if (itemView instanceof View view) {
+                view.setVisibility(View.GONE);
+                view.setPadding(0, 0, 0, 0);
+                ViewGroup.LayoutParams lp = view.getLayoutParams();
+                if (lp != null) {
+                    lp.width = 0;
+                    lp.height = 0;
+                    view.setLayoutParams(lp);
+                } else {
+                    view.setLayoutParams(new ViewGroup.LayoutParams(0, 0));
+                }
+                if (view instanceof ViewGroup vg) {
+                    for (int i = 0; i < vg.getChildCount(); i++) {
+                        View child = vg.getChildAt(i);
+                        if (child != null) {
+                            child.setVisibility(View.GONE);
+                        }
+                    }
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -93,44 +182,60 @@ public class CommentAd implements IHook {
         } catch (Throwable ignored) {
         }
 
+        // Layer 1: Block AtmosphereUIHelper insertion methods (large non-inlined methods) before any survey item is added
+        if (!atmosphereHelperMethods.isEmpty()) {
+            XC_MethodHook skipHelper = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (shouldHideAtmosphere()) {
+                        param.setResult(null);
+                    }
+                }
+            };
+            for (Method m : atmosphereHelperMethods) {
+                XposedBridge.hookMethod(m, skipHelper);
+            }
+        }
+
+        // Layer 2: Nullify atmosphereConfig on deserialization/setter write
+        if (setAtmosphereConfig != null) {
+            XposedBridge.hookMethod(setAtmosphereConfig, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (shouldHideAtmosphere() && param.args.length > 0) {
+                        param.args[0] = null;
+                    }
+                }
+            });
+        }
+
+        // Layer 3: Fallback getter hook (for interpreted paths)
         if (getAtmosphereConfig != null) {
             XposedBridge.hookMethod(getAtmosphereConfig, new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs != null
-                            && Helper.prefs.getBoolean("switch_mainswitch", false)
-                            && Helper.prefs.getBoolean("switch_comment_atmosphere", true)) {
+                    if (shouldHideAtmosphere()) {
                         param.setResult(null);
                     }
                 }
             });
         }
 
+        // Layer 4: Collapse AtmosphereHolder itemView & children on construction, typed bind, and onBindData
         if (AtmosphereHolder != null && viewHolderItemView != null) {
             XC_MethodHook hideAtmosphere = new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs == null
-                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !Helper.prefs.getBoolean("switch_comment_atmosphere", true)) {
-                        return;
-                    }
-                    try {
-                        Object itemView = viewHolderItemView.get(param.thisObject);
-                        if (itemView instanceof View view) {
-                            view.setVisibility(View.GONE);
-                            ViewGroup.LayoutParams lp = view.getLayoutParams();
-                            if (lp != null) {
-                                lp.height = 0;
-                                view.setLayoutParams(lp);
-                            }
-                        }
-                    } catch (Throwable ignored) {
+                    if (shouldHideAtmosphere()) {
+                        collapseHolderView(param.thisObject);
                     }
                 }
             };
             XposedBridge.hookAllConstructors(AtmosphereHolder, hideAtmosphere);
             XposedBridge.hookAllMethods(AtmosphereHolder, "onBindData", hideAtmosphere);
+            if (atmosphereHolderBindMethod != null) {
+                XposedBridge.hookMethod(atmosphereHolderBindMethod, hideAtmosphere);
+            }
         }
     }
 }

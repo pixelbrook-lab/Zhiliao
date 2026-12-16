@@ -29,6 +29,7 @@ import com.shatyuka.zhiliao.hooks.StatusBar;
 import com.shatyuka.zhiliao.hooks.Tag;
 import com.shatyuka.zhiliao.hooks.TemplateAdView;
 import com.shatyuka.zhiliao.hooks.ThirdPartyLogin;
+import com.shatyuka.zhiliao.hooks.TopActivityTab;
 import com.shatyuka.zhiliao.hooks.TopAudioButton;
 import com.shatyuka.zhiliao.hooks.VIPBanner;
 
@@ -530,6 +531,11 @@ public class HookTest {
     }
 
     @Test
+    public void topActivityTabTest() {
+        checkHook(new TopActivityTab(), 41910);
+    }
+
+    @Test
     public void fullScreen() {
         checkHook(new FullScreen());
     }
@@ -603,6 +609,12 @@ public class HookTest {
         Field floatMgrField = HotBanner.class.getDeclaredField("FloatNotificationManager");
         floatMgrField.setAccessible(true);
         assertNotNull("FloatNotificationManager must resolve on 11.19.0", floatMgrField.get(null));
+        Field absNotifField = HotBanner.class.getDeclaredField("AbstractNotificationView");
+        absNotifField.setAccessible(true);
+        assertNotNull("AbstractNotificationView must resolve on 11.19.0", absNotifField.get(null));
+        Field userGuideField = HotBanner.class.getDeclaredField("UserGuideDelegate");
+        userGuideField.setAccessible(true);
+        assertNotNull("UserGuideDelegate must resolve on 11.19.0", userGuideField.get(null));
         Field pushGuideField = HotBanner.class.getDeclaredField("PushGuideDialogInterfaceImpl");
         pushGuideField.setAccessible(true);
         assertNotNull("PushGuideDialogInterfaceImpl must resolve on 11.19.0", pushGuideField.get(null));
@@ -615,6 +627,69 @@ public class HookTest {
         Field atmCfgMethod = CommentAd.class.getDeclaredField("getAtmosphereConfig");
         atmCfgMethod.setAccessible(true);
         assertNotNull("Comment atmosphere config getter must resolve on 11.19.0", atmCfgMethod.get(null));
+        Field atmSetMethod = CommentAd.class.getDeclaredField("setAtmosphereConfig");
+        atmSetMethod.setAccessible(true);
+        assertNotNull("Comment atmosphere config setter must resolve on 11.19.0", atmSetMethod.get(null));
+        Field atmHelperCls = CommentAd.class.getDeclaredField("AtmosphereUIHelper");
+        atmHelperCls.setAccessible(true);
+        assertNotNull("AtmosphereUIHelper must resolve on 11.19.0", atmHelperCls.get(null));
+        Field atmHelperMethods = CommentAd.class.getDeclaredField("atmosphereHelperMethods");
+        atmHelperMethods.setAccessible(true);
+        assertTrue("AtmosphereUIHelper response methods must resolve on 11.19.0",
+                ((List<?>) atmHelperMethods.get(null)).size() >= 2);
+        Field atmBindMethod = CommentAd.class.getDeclaredField("atmosphereHolderBindMethod");
+        atmBindMethod.setAccessible(true);
+        assertNotNull("AtmosphereHolder typed bind method must resolve on 11.19.0", atmBindMethod.get(null));
+
+        resetState(TopActivityTab.class);
+        new TopActivityTab().init(cl);
+        Field topTabsField = TopActivityTab.class.getDeclaredField("TopTabs");
+        topTabsField.setAccessible(true);
+        assertNotNull("TopTabs must resolve on 11.19.0", topTabsField.get(null));
+        Field topTabsDeserField = TopActivityTab.class.getDeclaredField("TopTabsDeserializer");
+        topTabsDeserField.setAccessible(true);
+        assertNotNull("TopTabsAutoJacksonDeserializer must resolve on 11.19.0", topTabsDeserField.get(null));
+        Field topTabRepoField = TopActivityTab.class.getDeclaredField("TopTabRepo");
+        topTabRepoField.setAccessible(true);
+        assertNotNull("TopTabRepo must resolve on 11.19.0", topTabRepoField.get(null));
+
+        Class<?> topTabsCls = cl.loadClass("com.zhihu.android.api.model.TopTabs");
+        Class<?> topTabInfoCls = cl.loadClass("com.zhihu.android.api.model.TopTabInfo");
+        Object topTabsObj = topTabsCls.getConstructor().newInstance();
+        Object actTab = topTabInfoCls.getConstructor().newInstance();
+        topTabInfoCls.getMethod("setTabType", String.class).invoke(actTab, "activity");
+        topTabInfoCls.getMethod("setTabName", String.class).invoke(actTab, "年度趋势报告");
+        Object followTab = topTabInfoCls.getConstructor().newInstance();
+        topTabInfoCls.getMethod("setTabType", String.class).invoke(followTab, "follow");
+        topTabInfoCls.getMethod("setTabName", String.class).invoke(followTab, "关注");
+        Object recTab = topTabInfoCls.getConstructor().newInstance();
+        topTabInfoCls.getMethod("setTabType", String.class).invoke(recTab, "recommend");
+        topTabInfoCls.getMethod("setTabName", String.class).invoke(recTab, "推荐");
+        Object hotTab = topTabInfoCls.getConstructor().newInstance();
+        topTabInfoCls.getMethod("setTabType", String.class).invoke(hotTab, "hot");
+        topTabInfoCls.getMethod("setTabName", String.class).invoke(hotTab, "热榜");
+        Object extraActTab = topTabInfoCls.getConstructor().newInstance();
+        topTabInfoCls.getMethod("setTabType", String.class).invoke(extraActTab, "normal");
+        topTabInfoCls.getMethod("setActivityTabId", String.class).invoke(extraActTab, "act_2026");
+        Object userChannelTab = topTabInfoCls.getConstructor().newInstance();
+        topTabInfoCls.getMethod("setTabType", String.class).invoke(userChannelTab, "normal");
+        topTabInfoCls.getMethod("setTabName", String.class).invoke(userChannelTab, "数码");
+
+        topTabsCls.getMethod("setTopActivity", topTabInfoCls).invoke(topTabsObj, actTab);
+        topTabsCls.getMethod("setTabs", List.class).invoke(topTabsObj,
+                new java.util.ArrayList<>(java.util.Arrays.asList(followTab, recTab, hotTab, actTab, extraActTab, userChannelTab)));
+
+        Method sanitizeTopTabs = TopActivityTab.class.getDeclaredMethod("sanitizeTopTabs", Object.class);
+        sanitizeTopTabs.setAccessible(true);
+        sanitizeTopTabs.invoke(null, topTabsObj);
+        assertEquals("topActivity promotional tab must be cleared",
+                null, topTabsCls.getMethod("getTopActivity").invoke(topTabsObj));
+        List<?> keptTabs = (List<?>) topTabsCls.getMethod("getTabs").invoke(topTabsObj);
+        assertEquals("Core tabs and user channel must remain while activity tabs are stripped", 4, keptTabs.size());
+        assertEquals(followTab, keptTabs.get(0));
+        assertEquals(recTab, keptTabs.get(1));
+        assertEquals(hotTab, keptTabs.get(2));
+        assertEquals(userChannelTab, keptTabs.get(3));
 
         resetState(FeedAd.class);
         new FeedAd().init(cl);

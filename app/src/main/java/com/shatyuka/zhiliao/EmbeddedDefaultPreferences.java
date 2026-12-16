@@ -37,8 +37,10 @@ public final class EmbeddedDefaultPreferences implements SharedPreferences {
         enabled.add("switch_minehybrid");
         enabled.add("switch_nextanswer");
         enabled.add("switch_follow_discover_friend");
+        enabled.add("switch_top_activity_tab");
         enabled.add("switch_top_audio");
         enabled.add("switch_feed_focus_banner");
+        enabled.add("switch_feed_float_tip");
         enabled.add("switch_feed_close_btn");
         enabled.add("switch_hot_discussion_pill");
         enabled.add("switch_hot_top_clutter");
