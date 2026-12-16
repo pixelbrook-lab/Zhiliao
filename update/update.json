@@ -1,18 +1,18 @@
 {
     "schemaVersion": 1,
-    "versionCode": 2026121504,
-    "versionName": "26.12.15-custom.4",
-    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk",
+    "versionCode": 2026121505,
+    "versionName": "26.12.15-custom.5",
+    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk",
     "urls": [
-        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk",
-        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk",
-        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk",
-        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk",
-        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk",
-        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk",
-        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.4/Zhiliao_26.12.15-custom.4.apk"
+        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk",
+        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk",
+        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk",
+        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk",
+        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk",
+        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk",
+        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.5/Zhiliao_26.12.15-custom.5.apk"
     ],
-    "sha256": "5c085ac4b710d4367954463cf1f03488bf8bd1097634a361d351e66962475844",
-    "changelog": "## 26.12.15-custom.4\n\n- 移除推荐页每张卡片右下角「×」不感兴趣按钮（SDUI Action$Type.Feedback），防止日常滑动误触\n- 移除推荐页卡片底部「🔥 … 人正在热议 >」胶囊条及其紧邻空白占位\n- 移除热榜条目底部「🔥 … 人正在热议 >」胶囊条（RankFeedContent.hotEvent）\n- 同步发布 Root 独立模块 APK、知乎 11.19.0 (41910) 官方原版 APK 及基于 JingMatrix LSPatch v1.2-492 (API 102) 的非 Root 免管理器内嵌一体包\n",
-    "publishedAt": "2026-12-16T03:35:00Z"
+    "sha256": "596ff29fd2b88f5281736bd5cb0ede1265ead15b4e33238aa289f1da591bcdbb",
+    "changelog": "## 26.12.15-custom.5\n\n- 新增独立「定制净化」设置分组（位于总开关下方第一组），将本次后加的全部 10 项净化能力拆分为独立开关且全部默认开启：\n  1. 移除下一个回答按钮\n  2. 隐藏关注页「发现好友」\n  3. 隐藏顶部右侧「听」按钮\n  4. 隐藏推荐页顶部焦点横幅\n  5. 隐藏推荐卡片右下角关闭按钮（「×」）\n  6. 隐藏卡片底部「正在热议」条（推荐页 + 热榜条目）\n  7. 隐藏热榜顶部话题与专栏栏（话题条 + 四图标栏 + 辟谣专区）\n  8. 隐藏「我的」页推广服务卡（知乎社交星系 + 圈子广场，保留最近浏览 / 我的书架）\n  9. 隐藏评论区氛围满意度问卷\n  10. 屏蔽通知权限引导弹窗（消息页「开启私信通知」等）\n- 同步更新免 Root 内嵌一体包（LSPatch v1.2-492 / API 102）默认预设与三件套 Release\n",
+    "publishedAt": "2026-12-16T04:10:00Z"
 }

@@ -99,7 +99,7 @@ public class CommentAd implements IHook {
                 protected void beforeHookedMethod(MethodHookParam param) {
                     if (Helper.prefs != null
                             && Helper.prefs.getBoolean("switch_mainswitch", false)
-                            && Helper.prefs.getBoolean("switch_commentad", true)) {
+                            && Helper.prefs.getBoolean("switch_comment_atmosphere", true)) {
                         param.setResult(null);
                     }
                 }
@@ -112,7 +112,7 @@ public class CommentAd implements IHook {
                 protected void afterHookedMethod(MethodHookParam param) {
                     if (Helper.prefs == null
                             || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !Helper.prefs.getBoolean("switch_commentad", true)) {
+                            || !Helper.prefs.getBoolean("switch_comment_atmosphere", true)) {
                         return;
                     }
                     try {

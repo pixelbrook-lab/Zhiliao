@@ -88,7 +88,8 @@ public class HotBanner implements IHook {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     if (Helper.prefs != null
-                            && Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                            && Helper.prefs.getBoolean("switch_mainswitch", false)
+                            && Helper.prefs.getBoolean("switch_push_guide_dialog", true)) {
                         if (param.args.length >= 3) {
                             notifyDismissCallback(param.args[2]);
                         }
@@ -104,7 +105,8 @@ public class HotBanner implements IHook {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     if (Helper.prefs != null
-                            && Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                            && Helper.prefs.getBoolean("switch_mainswitch", false)
+                            && Helper.prefs.getBoolean("switch_push_guide_dialog", true)) {
                         param.setResult(Boolean.FALSE);
                     }
                 }
@@ -115,7 +117,8 @@ public class HotBanner implements IHook {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     if (Helper.prefs != null
-                            && Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                            && Helper.prefs.getBoolean("switch_mainswitch", false)
+                            && Helper.prefs.getBoolean("switch_push_guide_dialog", true)) {
                         param.setResult(null);
                     }
                 }

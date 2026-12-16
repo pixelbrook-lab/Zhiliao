@@ -38,6 +38,13 @@ public final class EmbeddedDefaultPreferences implements SharedPreferences {
         enabled.add("switch_nextanswer");
         enabled.add("switch_follow_discover_friend");
         enabled.add("switch_top_audio");
+        enabled.add("switch_feed_focus_banner");
+        enabled.add("switch_feed_close_btn");
+        enabled.add("switch_hot_discussion_pill");
+        enabled.add("switch_hot_top_clutter");
+        enabled.add("switch_mine_promo_widgets");
+        enabled.add("switch_comment_atmosphere");
+        enabled.add("switch_push_guide_dialog");
         enabled.add("switch_related");
         enabled.add("switch_searchwords");
         enabled.add("switch_goods");

@@ -663,12 +663,18 @@ public class HookTest {
         Object card = cardCls.getConstructor().newInstance();
         cardCls.getMethod("setElements", List.class).invoke(card, new java.util.ArrayList<>(java.util.Arrays.asList(titleEl, bodyEl, actionRow, spacer, hotRow)));
 
-        Method sanitize = FeedAd.class.getDeclaredMethod("sanitizeSduiCard", Object.class);
+        Method sanitize = FeedAd.class.getDeclaredMethod("sanitizeSduiCard", Object.class, boolean.class, boolean.class);
         sanitize.setAccessible(true);
-        sanitize.invoke(null, card);
 
-        List<?> afterCardElems = (List<?>) cardCls.getMethod("getElements").invoke(card);
-        assertEquals("Hot discussion pill and preceding spacer must be removed while keeping title/body/actions", 3, afterCardElems.size());
+        // Toggle isolation: hide only hot discussion pill, keep close button
+        sanitize.invoke(null, card, false, true);
+        List<?> afterDiscussOnly = (List<?>) cardCls.getMethod("getElements").invoke(card);
+        assertEquals("Hot discussion pill and preceding spacer must be removed while keeping title/body/actions", 3, afterDiscussOnly.size());
+        List<?> actionRowKeepClose = (List<?>) lineCls.getMethod("getElements").invoke(actionRow);
+        assertEquals("Close button must stay when hideCloseBtn is false", 2, actionRowKeepClose.size());
+
+        // Now hide close button as well
+        sanitize.invoke(null, card, true, false);
         List<?> afterActionRow = (List<?>) lineCls.getMethod("getElements").invoke(actionRow);
         assertEquals("Bottom-right Feedback X button wrapper must be removed while keeping vote button", 1, afterActionRow.size());
         assertEquals(voteEl, afterActionRow.get(0));

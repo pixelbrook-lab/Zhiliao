@@ -299,7 +299,7 @@ public class FeedAd implements IHook {
                 protected void afterHookedMethod(MethodHookParam param) {
                     if (Helper.prefs == null
                             || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !Helper.prefs.getBoolean("switch_feedad", true)) {
+                            || !Helper.prefs.getBoolean("switch_feed_focus_banner", true)) {
                         return;
                     }
                     Object result = param.getResult();
@@ -318,7 +318,7 @@ public class FeedAd implements IHook {
                 protected void afterHookedMethod(MethodHookParam param) {
                     if (Helper.prefs == null
                             || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !Helper.prefs.getBoolean("switch_feedad", true)) {
+                            || !Helper.prefs.getBoolean("switch_feed_focus_banner", true)) {
                         return;
                     }
                     if (param.thisObject instanceof View view) {
@@ -336,7 +336,7 @@ public class FeedAd implements IHook {
                         protected void beforeHookedMethod(MethodHookParam param) {
                             if (Helper.prefs != null
                                     && Helper.prefs.getBoolean("switch_mainswitch", false)
-                                    && Helper.prefs.getBoolean("switch_feedad", true)) {
+                                    && Helper.prefs.getBoolean("switch_feed_focus_banner", true)) {
                                 if (param.thisObject instanceof View view) {
                                     collapseFocusView(view);
                                 }
@@ -348,18 +348,20 @@ public class FeedAd implements IHook {
             }
         }
 
-        // Clean SDUI recommend cards: remove bottom-right "×" (Feedback) buttons and bottom "🔥 ...正在热议 >" pills
+        // Clean SDUI recommend cards: independently controlled switches for "×" (Feedback) and "🔥 ...正在热议 >" pills
         if (SDUICard != null && SduiCardModel != null) {
             XposedBridge.hookAllMethods(SDUICard, "onBindData", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs == null
-                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !Helper.prefs.getBoolean("switch_feedad", true)) {
+                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
                         return;
                     }
-                    if (param.args.length > 0 && SduiCardModel.isInstance(param.args[0])) {
-                        sanitizeSduiCard(param.args[0]);
+                    boolean hideCloseBtn = Helper.prefs.getBoolean("switch_feed_close_btn", true);
+                    boolean hideHotDiscuss = Helper.prefs.getBoolean("switch_hot_discussion_pill", true);
+                    if ((hideCloseBtn || hideHotDiscuss)
+                            && param.args.length > 0
+                            && SduiCardModel.isInstance(param.args[0])) {
+                        sanitizeSduiCard(param.args[0], hideCloseBtn, hideHotDiscuss);
                     }
                 }
             });
@@ -372,13 +374,15 @@ public class FeedAd implements IHook {
                     XposedBridge.hookMethod(method, new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
-                            if (Helper.prefs == null
-                                    || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                                    || !Helper.prefs.getBoolean("switch_feedad", true)) {
+                            if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
                                 return;
                             }
-                            if (param.args.length > 1 && SduiCardModel.isInstance(param.args[1])) {
-                                sanitizeSduiCard(param.args[1]);
+                            boolean hideCloseBtn = Helper.prefs.getBoolean("switch_feed_close_btn", true);
+                            boolean hideHotDiscuss = Helper.prefs.getBoolean("switch_hot_discussion_pill", true);
+                            if ((hideCloseBtn || hideHotDiscuss)
+                                    && param.args.length > 1
+                                    && SduiCardModel.isInstance(param.args[1])) {
+                                sanitizeSduiCard(param.args[1], hideCloseBtn, hideHotDiscuss);
                             }
                         }
                     });
@@ -531,22 +535,26 @@ public class FeedAd implements IHook {
         }
     }
 
-    private static void stripFeedbackFromLine(Object line, int depth) {
+    private static void stripFromLine(Object line, int depth, boolean hideCloseBtn, boolean hideHotDiscuss) {
         if (line == null || depth > 6 || SduiLineModel == null || !SduiLineModel.isInstance(line)) {
             return;
         }
         try {
-            Object tail = sduiLineGetTailElement.invoke(line);
-            if (tail != null && isFeedbackSubtree(tail, 0)) {
-                sduiElementSetVisible.invoke(tail, false);
-                sduiLineSetTailElement.invoke(line, new Object[]{null});
+            if (hideCloseBtn) {
+                Object tail = sduiLineGetTailElement.invoke(line);
+                if (tail != null && isFeedbackSubtree(tail, 0)) {
+                    sduiElementSetVisible.invoke(tail, false);
+                    sduiLineSetTailElement.invoke(line, new Object[]{null});
+                }
             }
             Object elemsObj = sduiLineGetElements.invoke(line);
             if (elemsObj instanceof List<?> elems && !elems.isEmpty()) {
                 ArrayList<Object> kept = null;
                 for (int i = 0; i < elems.size(); i++) {
                     Object child = elems.get(i);
-                    if (isFeedbackSubtree(child, 0) || isHotDiscussionSubtree(child)) {
+                    boolean removeClose = hideCloseBtn && isFeedbackSubtree(child, 0);
+                    boolean removeDiscuss = !removeClose && hideHotDiscuss && isHotDiscussionSubtree(child);
+                    if (removeClose || removeDiscuss) {
                         try {
                             sduiElementSetVisible.invoke(child, false);
                         } catch (Throwable ignored) {
@@ -557,11 +565,11 @@ public class FeedAd implements IHook {
                                 kept.add(elems.get(j));
                             }
                         }
-                        if (isHotDiscussionSubtree(child) && !kept.isEmpty() && isSpacerElement(kept.get(kept.size() - 1))) {
+                        if (removeDiscuss && !kept.isEmpty() && isSpacerElement(kept.get(kept.size() - 1))) {
                             kept.remove(kept.size() - 1);
                         }
                     } else {
-                        stripFeedbackFromLine(child, depth + 1);
+                        stripFromLine(child, depth + 1, hideCloseBtn, hideHotDiscuss);
                         if (kept != null) {
                             kept.add(child);
                         }
@@ -576,7 +584,12 @@ public class FeedAd implements IHook {
     }
 
     static void sanitizeSduiCard(Object card) {
-        if (card == null || sduiCardGetElements == null || sduiCardSetElements == null) {
+        sanitizeSduiCard(card, true, true);
+    }
+
+    static void sanitizeSduiCard(Object card, boolean hideCloseBtn, boolean hideHotDiscuss) {
+        if (card == null || (!hideCloseBtn && !hideHotDiscuss)
+                || sduiCardGetElements == null || sduiCardSetElements == null) {
             return;
         }
         try {
@@ -591,7 +604,7 @@ public class FeedAd implements IHook {
                 if (el == null) {
                     continue;
                 }
-                if (isFeedbackSubtree(el, 0)) {
+                if (hideCloseBtn && isFeedbackSubtree(el, 0)) {
                     try {
                         sduiElementSetVisible.invoke(el, false);
                     } catch (Throwable ignored) {
@@ -600,7 +613,7 @@ public class FeedAd implements IHook {
                     continue;
                 }
                 // Check bottom-row "🔥 xxx 人正在热议 >" pill (never touches title/body TextElements)
-                if (i >= 2 && (SduiTextElement == null || !SduiTextElement.isInstance(el))) {
+                if (hideHotDiscuss && i >= 2 && (SduiTextElement == null || !SduiTextElement.isInstance(el))) {
                     StringBuilder sb = new StringBuilder();
                     collectElementText(el, sb, 0);
                     if (isHotDiscussionBannerText(sb.toString())) {
@@ -615,7 +628,7 @@ public class FeedAd implements IHook {
                         continue;
                     }
                 }
-                stripFeedbackFromLine(el, 0);
+                stripFromLine(el, 0, hideCloseBtn, hideHotDiscuss);
                 kept.add(el);
             }
             if (modified) {

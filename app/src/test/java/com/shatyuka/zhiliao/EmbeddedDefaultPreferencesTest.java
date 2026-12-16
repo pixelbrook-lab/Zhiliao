@@ -48,6 +48,13 @@ public class EmbeddedDefaultPreferencesTest {
         assertTrue(prefs.getBoolean("switch_nextanswer", false));
         assertTrue(prefs.getBoolean("switch_follow_discover_friend", false));
         assertTrue(prefs.getBoolean("switch_top_audio", false));
+        assertTrue(prefs.getBoolean("switch_feed_focus_banner", false));
+        assertTrue(prefs.getBoolean("switch_feed_close_btn", false));
+        assertTrue(prefs.getBoolean("switch_hot_discussion_pill", false));
+        assertTrue(prefs.getBoolean("switch_hot_top_clutter", false));
+        assertTrue(prefs.getBoolean("switch_mine_promo_widgets", false));
+        assertTrue(prefs.getBoolean("switch_comment_atmosphere", false));
+        assertTrue(prefs.getBoolean("switch_push_guide_dialog", false));
         assertTrue(prefs.getBoolean("switch_hotbanner", false));
         // Explicit user override wins over built-in preset
         assertFalse(prefs.getBoolean("switch_vipbanner", true));

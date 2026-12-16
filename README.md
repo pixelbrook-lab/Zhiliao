@@ -32,15 +32,19 @@
 - **保留 Hook 原始类名**：在 `proguard-rules.pro` 增补 `-keepnames class com.shatyuka.zhiliao.hooks.*`，防止 R8 混淆破坏 `CompatibilityRegistry` 开关映射。
 - **加固 `CustomFilter` 空指针防护**：为模板卡片与列表过滤补齐完整空值与下标边界检查。
 
-### 2. 知乎 11.19.0 (41910) 深度界面净化
+### 2. 知乎 11.19.0 (41910) 深度界面净化（全部独立开关可控）
+设置页顶部独立新增 **「定制净化」** 分组，以下全部 10 项新增能力均提供独立开关且默认开启（升级覆盖或免 Root 内嵌一体包均可开箱生效，Root 用户可随时按需单独启停）：
 - **移除「左右滑动切换回答」**：彻底删除左右滑动切换回答功能及对应设置项，避免误触翻页。
-- **强化「移除下一个回答按钮」**：默认开启，全面拦截知乎 11.x 全系回答页悬浮「下一个回答」按钮。
-- **推荐页净化**：移除顶部焦点活动横幅（`AdFocusData` / `AdFocusView`）、`SuperAd` 广告、首页顶部右侧「听」按钮（完整保留「频道编辑」按钮）、`FloatNotificationManager` 浮窗通知，以及推荐卡片右下角 `×`（`Action$Type.Feedback`）防误触按钮与卡片底部「🔥 … 人正在热议 >」胶囊条。
-- **热榜页顶部与条目净化**：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标栏（知乎日报 / 每周必看 / 活动广场，`BillboardEntryList` / `BillbordActivityVH` / `HotListHeadHolder`）、「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），以及热榜条目底部「🔥 … 人正在热议 >」胶囊条（`RankFeedContent.hotEvent`），首屏直出纯热榜。
-- **关注页净化**：屏蔽「发现好友」卡片，保留「精选 / 最新 / 想法」完整内容。
-- **消息页免打扰**：拦截 `PushGuideDialogInterfaceImpl` 与 `FeedGuideOpenPushDialog`（安全触发 `onDialogDismiss` 回调避免阻塞弹窗队列），屏蔽「开启私信通知」等催开推送引导弹窗。
-- **「我的」页净化**：隐藏横向服务区中的「开通盐选会员」「开通知识会员」「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」等实用入口。
-- **评论区净化**：反射清空评论氛围配置，隐藏评论区「你对该内容下的评论氛围是否满意？」问卷卡片。
+- **移除下一个回答按钮**（`switch_nextanswer`）：全面拦截知乎 11.x 全系回答页悬浮「下一个回答」按钮。
+- **隐藏关注页「发现好友」**（`switch_follow_discover_friend`）：屏蔽关注页顶部「发现好友」模块，保留「精选 / 最新 / 想法」。
+- **隐藏顶部右侧「听」按钮**（`switch_top_audio`）：移除首页顶部导航栏最右侧「听」按钮，完整保留「频道编辑」。
+- **隐藏推荐页顶部焦点横幅**（`switch_feed_focus_banner`）：移除推荐页顶部活动推广焦点图横幅（`AdFocusData` / `AdFocusView`）。
+- **隐藏推荐卡片右下角关闭按钮**（`switch_feed_close_btn`）：精准移除 SDUI 推荐卡片右下角「×」（`Action$Type.Feedback`）不感兴趣按钮，防止滑动误触，完整保留赞同 / 收藏 / 评论。
+- **隐藏卡片底部「正在热议」条**（`switch_hot_discussion_pill`）：同时移除推荐页卡片底部与热榜条目底部（`RankFeedContent.hotEvent`）的「🔥 … 人正在热议 >」胶囊条。
+- **隐藏热榜顶部话题与专栏栏**（`switch_hot_top_clutter`）：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标快捷栏（知乎日报 / 每周必看 / 活动广场）及「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），首屏直出纯热榜。
+- **隐藏「我的」页推广服务卡**（`switch_mine_promo_widgets`）：隐藏横向服务区中的「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」（会员卡「开通盐选会员」「开通知识会员」归属原有「隐藏会员卡片」`switch_vipbanner` 独立控制）。
+- **隐藏评论区氛围满意度问卷**（`switch_comment_atmosphere`）：反射清空评论氛围配置，屏蔽「你对该内容下的评论氛围是否满意？」调查卡片。
+- **屏蔽通知权限引导弹窗**（`switch_push_guide_dialog`）：拦截 `PushGuideDialogInterfaceImpl` 与 `FeedGuideOpenPushDialog`（安全回调 `onDialogDismiss` 避免阻塞弹窗队列），屏蔽消息页「开启私信通知」等催开推送弹窗。
 
 ### 3. 非 Root 免管理器内嵌模式开箱预设
 - 模块自动识别 JingMatrix LSPatch 1.2（API 102）无管理器嵌入式运行态（`EmbeddedDefaultPreferences`）：当外部管理器未写入配置时，自动启用全套去广告、界面净化与弹窗拦截预设（不误伤视频/文章/想法等常规内容），实现非 Root 手机单包安装、开箱即用；若通过管理器显式写入设置，则始终以用户配置为准。
@@ -96,7 +100,7 @@ cd Zhiliao
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.4.apk \
+  -m Zhiliao_26.12.15-custom.5.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

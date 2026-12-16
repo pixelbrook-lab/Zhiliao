@@ -156,7 +156,7 @@ public class HeadZoneBanner implements IHook {
         }
     }
 
-    private static void stripHeadEntries(List<?> list) {
+    private static void stripHeadEntries(List<?> list, boolean hideTopClutter, boolean hideHotDiscuss) {
         if (list == null) {
             return;
         }
@@ -165,11 +165,12 @@ public class HeadZoneBanner implements IHook {
             if (item == null) {
                 continue;
             }
-            if ((billboardEntryListClass != null && billboardEntryListClass.isInstance(item))
-                    || (billboardLanternListClass != null && billboardLanternListClass.isInstance(item))
-                    || (hotTopicClass != null && hotTopicClass.isInstance(item))) {
+            if (hideTopClutter
+                    && ((billboardEntryListClass != null && billboardEntryListClass.isInstance(item))
+                            || (billboardLanternListClass != null && billboardLanternListClass.isInstance(item))
+                            || (hotTopicClass != null && hotTopicClass.isInstance(item)))) {
                 list.remove(i);
-            } else {
+            } else if (hideHotDiscuss) {
                 clearHotEventFromRankFeed(item);
             }
         }
@@ -184,17 +185,21 @@ public class HeadZoneBanner implements IHook {
                     if (Helper.prefs.getBoolean("switch_mainswitch", false)
                             && param.args.length > 0
                             && head_zone.getDeclaringClass().isInstance(param.args[0])) {
-                        head_zone.set(param.args[0], null);
-                        if (headZones != null) {
+                        boolean hideTopClutter = Helper.prefs.getBoolean("switch_hot_top_clutter", true);
+                        boolean hideHotDiscuss = Helper.prefs.getBoolean("switch_hot_discussion_pill", true);
+                        if (hideTopClutter) {
+                            head_zone.set(param.args[0], null);
+                        }
+                        if (headZones != null && (hideTopClutter || hideHotDiscuss)) {
                             Object hz = headZones.get(param.args[0]);
                             if (hz instanceof List<?>) {
-                                stripHeadEntries((List<?>) hz);
+                                stripHeadEntries((List<?>) hz, hideTopClutter, hideHotDiscuss);
                             }
                         }
-                        if (rankFeedListData != null) {
+                        if (rankFeedListData != null && (hideTopClutter || hideHotDiscuss)) {
                             Object data = rankFeedListData.get(param.args[0]);
                             if (data instanceof List<?>) {
-                                stripHeadEntries((List<?>) data);
+                                stripHeadEntries((List<?>) data, hideTopClutter, hideHotDiscuss);
                             }
                         }
                     }
@@ -207,7 +212,9 @@ public class HeadZoneBanner implements IHook {
             XposedBridge.hookMethod(hotTopicGetDisplayTopics, new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs != null && Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                    if (Helper.prefs != null
+                            && Helper.prefs.getBoolean("switch_mainswitch", false)
+                            && Helper.prefs.getBoolean("switch_hot_top_clutter", true)) {
                         param.setResult(Collections.emptyList());
                     }
                 }
@@ -218,7 +225,9 @@ public class HeadZoneBanner implements IHook {
             XposedBridge.hookAllMethods(billboardEntryListClass, "getData", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs != null && Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                    if (Helper.prefs != null
+                            && Helper.prefs.getBoolean("switch_mainswitch", false)
+                            && Helper.prefs.getBoolean("switch_hot_top_clutter", true)) {
                         param.setResult(Collections.emptyList());
                     }
                 }
@@ -230,7 +239,9 @@ public class HeadZoneBanner implements IHook {
             XposedBridge.hookAllMethods(rankFeedContentDeserializer, "deserialize", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                    if (Helper.prefs == null
+                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
+                            || !Helper.prefs.getBoolean("switch_hot_discussion_pill", true)) {
                         return;
                     }
                     Object result = param.getResult();
@@ -247,7 +258,9 @@ public class HeadZoneBanner implements IHook {
             XposedBridge.hookAllMethods(rankFeedViewTotalHolderNew, "onBindData", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                    if (Helper.prefs == null
+                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
+                            || !Helper.prefs.getBoolean("switch_hot_discussion_pill", true)) {
                         return;
                     }
                     if (param.args.length > 0) {
@@ -261,7 +274,9 @@ public class HeadZoneBanner implements IHook {
             XC_MethodHook collapseHolder = new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
+                    if (Helper.prefs == null
+                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
+                            || !Helper.prefs.getBoolean("switch_hot_top_clutter", true)) {
                         return;
                     }
                     try {

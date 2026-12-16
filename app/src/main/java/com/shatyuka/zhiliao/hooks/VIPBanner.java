@@ -193,8 +193,7 @@ public class VIPBanner implements IHook {
                 protected void beforeHookedMethod(MethodHookParam param) {
                     if (Helper.prefs == null
                             || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !(Helper.prefs.getBoolean("switch_vipbanner", false)
-                                    || Helper.prefs.getBoolean("switch_minehybrid", false))) {
+                            || !Helper.prefs.getBoolean("switch_mine_promo_widgets", true)) {
                         return;
                     }
                     if (param.args.length >= 2 && param.args[1] instanceof List<?>) {
@@ -207,8 +206,7 @@ public class VIPBanner implements IHook {
                 protected void afterHookedMethod(MethodHookParam param) {
                     if (Helper.prefs == null
                             || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !(Helper.prefs.getBoolean("switch_vipbanner", false)
-                                    || Helper.prefs.getBoolean("switch_minehybrid", false))) {
+                            || !Helper.prefs.getBoolean("switch_mine_promo_widgets", true)) {
                         return;
                     }
                     Object result = param.getResult();

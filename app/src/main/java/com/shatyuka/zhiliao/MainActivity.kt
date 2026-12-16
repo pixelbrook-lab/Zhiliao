@@ -991,6 +991,19 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_autorefresh", R.string.prevent_auto_refresh, R.string.prevent_auto_refresh_summary),
         )
 
+        private val CUSTOM_OPTIONS = listOf(
+            HookOption("switch_nextanswer", R.string.hide_next_answer, R.string.hide_next_answer_summary, true),
+            HookOption("switch_follow_discover_friend", R.string.hide_follow_discover_friend, R.string.hide_follow_discover_friend_summary, true),
+            HookOption("switch_top_audio", R.string.hide_top_audio, R.string.hide_top_audio_summary, true),
+            HookOption("switch_feed_focus_banner", R.string.hide_feed_focus_banner, R.string.hide_feed_focus_banner_summary, true),
+            HookOption("switch_feed_close_btn", R.string.hide_feed_close_btn, R.string.hide_feed_close_btn_summary, true),
+            HookOption("switch_hot_discussion_pill", R.string.hide_hot_discussion_pill, R.string.hide_hot_discussion_pill_summary, true),
+            HookOption("switch_hot_top_clutter", R.string.hide_hot_top_clutter, R.string.hide_hot_top_clutter_summary, true),
+            HookOption("switch_mine_promo_widgets", R.string.hide_mine_promo_widgets, R.string.hide_mine_promo_widgets_summary, true),
+            HookOption("switch_comment_atmosphere", R.string.hide_comment_atmosphere, R.string.hide_comment_atmosphere_summary, true),
+            HookOption("switch_push_guide_dialog", R.string.hide_push_guide_dialog, R.string.hide_push_guide_dialog_summary, true),
+        )
+
         private val UI_OPTIONS = listOf(
             HookOption("switch_livebutton", R.string.hide_live_button, R.string.hide_live_button_summary),
             HookOption("switch_reddot", R.string.hide_red_dots, R.string.hide_red_dots_summary),
@@ -1000,9 +1013,6 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_feedtophot", R.string.hide_feed_top_hot, R.string.hide_feed_top_hot_summary),
             HookOption("switch_minehybrid", R.string.hide_mine_cards, R.string.hide_mine_cards_summary),
             HookOption("switch_subscribe", R.string.hide_follow_button, R.string.hide_follow_button_summary),
-            HookOption("switch_nextanswer", R.string.hide_next_answer, R.string.hide_next_answer_summary, true),
-            HookOption("switch_follow_discover_friend", R.string.hide_follow_discover_friend, R.string.hide_follow_discover_friend_summary, true),
-            HookOption("switch_top_audio", R.string.hide_top_audio, R.string.hide_top_audio_summary, true),
         )
 
         private val NAVIGATION_OPTIONS = listOf(
@@ -1030,6 +1040,7 @@ class MainActivity : ComponentActivity() {
         )
 
         private val HOOK_GROUPS = listOf(
+            HookGroup(R.string.custom_settings, CUSTOM_OPTIONS),
             HookGroup(R.string.ad_settings, AD_OPTIONS),
             HookGroup(R.string.content_settings, CONTENT_OPTIONS),
             HookGroup(R.string.interface_settings, UI_OPTIONS),
