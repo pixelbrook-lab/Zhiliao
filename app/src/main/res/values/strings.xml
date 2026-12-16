@@ -135,6 +135,8 @@
     <string name="hide_hot_discussion_pill_summary">移除推荐页卡片与热榜条目底部的「正在热议」胶囊条</string>
     <string name="hide_hot_top_clutter">隐藏热榜顶部话题与专栏栏</string>
     <string name="hide_hot_top_clutter_summary">移除热榜顶部热门话题条、四图标快捷栏与「辟谣专区」</string>
+    <string name="hide_hot_vote_card">隐藏热榜 PK 投票卡片</string>
+    <string name="hide_hot_vote_card_summary">移除热榜条目下方「好看 / 不好看」等 PK 投票卡片</string>
     <string name="hide_mine_promo_widgets">隐藏「我的」页推广服务卡</string>
     <string name="hide_mine_promo_widgets_summary">隐藏「知乎社交星系」「圈子广场」，保留「最近浏览」「我的书架」</string>
     <string name="hide_comment_atmosphere">隐藏评论区氛围满意度问卷</string>

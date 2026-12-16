@@ -33,7 +33,7 @@
 - **加固 `CustomFilter` 空指针防护**：为模板卡片与列表过滤补齐完整空值与下标边界检查。
 
 ### 2. 知乎 11.19.0 (41910) 深度界面净化（全部独立开关可控）
-设置页顶部独立新增 **「定制净化」** 分组，以下全部 10 项新增能力均提供独立开关且默认开启（升级覆盖或免 Root 内嵌一体包均可开箱生效，Root 用户可随时按需单独启停）：
+设置页顶部独立新增 **「定制净化」** 分组，以下全部 11 项新增能力均提供独立开关且默认开启（升级覆盖或免 Root 内嵌一体包均可开箱生效，Root 用户可随时按需单独启停）：
 - **移除「左右滑动切换回答」**：彻底删除左右滑动切换回答功能及对应设置项，避免误触翻页。
 - **移除下一个回答按钮**（`switch_nextanswer`）：全面拦截知乎 11.x 全系回答页悬浮「下一个回答」按钮。
 - **隐藏关注页「发现好友」**（`switch_follow_discover_friend`）：屏蔽关注页顶部「发现好友」模块，保留「精选 / 最新 / 想法」。
@@ -42,6 +42,7 @@
 - **隐藏推荐卡片右下角关闭按钮**（`switch_feed_close_btn`）：精准移除 SDUI 推荐卡片右下角「×」（`Action$Type.Feedback`）不感兴趣按钮，防止滑动误触，完整保留赞同 / 收藏 / 评论。
 - **隐藏卡片底部「正在热议」条**（`switch_hot_discussion_pill`）：同时移除推荐页卡片底部与热榜条目底部（`RankFeedContent.hotEvent`）的「🔥 … 人正在热议 >」胶囊条。
 - **隐藏热榜顶部话题与专栏栏**（`switch_hot_top_clutter`）：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标快捷栏（知乎日报 / 每周必看 / 活动广场）及「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），首屏直出纯热榜。
+- **隐藏热榜 PK 投票卡片**（`switch_hot_vote_card`）：清空热榜条目内嵌的观点投票 / PK 卡片（`RankFeedContent.voteArea`，如「你觉得……好看吗？好看 / 不好看」），触发原生无投票折叠布局，零留白无闪退。
 - **隐藏「我的」页推广服务卡**（`switch_mine_promo_widgets`）：隐藏横向服务区中的「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」（会员卡「开通盐选会员」「开通知识会员」归属原有「隐藏会员卡片」`switch_vipbanner` 独立控制）。
 - **隐藏评论区氛围满意度问卷**（`switch_comment_atmosphere`）：反射清空评论氛围配置，屏蔽「你对该内容下的评论氛围是否满意？」调查卡片。
 - **屏蔽通知权限引导弹窗**（`switch_push_guide_dialog`）：拦截 `PushGuideDialogInterfaceImpl` 与 `FeedGuideOpenPushDialog`（安全回调 `onDialogDismiss` 避免阻塞弹窗队列），屏蔽消息页「开启私信通知」等催开推送弹窗。
@@ -100,7 +101,7 @@ cd Zhiliao
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.5.apk \
+  -m Zhiliao_26.12.15-custom.6.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

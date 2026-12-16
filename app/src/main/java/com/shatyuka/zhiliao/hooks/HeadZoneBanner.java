@@ -33,6 +33,7 @@ public class HeadZoneBanner implements IHook {
     static Field rankFeedListData;
     static Field rankFeedTarget;
     static Field rankFeedContentHotEvent;
+    static Field rankFeedContentVoteArea;
     static Field viewHolderItemView;
     static Method hotTopicGetDisplayTopics;
 
@@ -61,6 +62,7 @@ public class HeadZoneBanner implements IHook {
         rankFeedListData = null;
         rankFeedTarget = null;
         rankFeedContentHotEvent = null;
+        rankFeedContentVoteArea = null;
         viewHolderItemView = null;
         hotTopicGetDisplayTopics = null;
 
@@ -100,8 +102,16 @@ public class HeadZoneBanner implements IHook {
             rankFeedTarget = rankFeedClass.getField("target");
             rankFeedTarget.setAccessible(true);
             rankFeedContentClass = classLoader.loadClass("com.zhihu.android.api.model.RankFeedContent");
-            rankFeedContentHotEvent = rankFeedContentClass.getField("hotEvent");
-            rankFeedContentHotEvent.setAccessible(true);
+            try {
+                rankFeedContentHotEvent = rankFeedContentClass.getField("hotEvent");
+                rankFeedContentHotEvent.setAccessible(true);
+            } catch (NoSuchFieldException ignored) {
+            }
+            try {
+                rankFeedContentVoteArea = rankFeedContentClass.getField("voteArea");
+                rankFeedContentVoteArea.setAccessible(true);
+            } catch (NoSuchFieldException ignored) {
+            }
         } catch (ClassNotFoundException | NoSuchFieldException ignored) {
         }
         try {
@@ -141,22 +151,38 @@ public class HeadZoneBanner implements IHook {
         }
     }
 
-    private static void clearHotEventFromRankFeed(Object item) {
-        if (item == null || rankFeedClass == null || rankFeedTarget == null || rankFeedContentHotEvent == null) {
+    private static void sanitizeRankFeedContent(Object content, boolean hideHotDiscuss, boolean hideVoteCard) {
+        if (content == null || rankFeedContentClass == null || !rankFeedContentClass.isInstance(content)) {
             return;
         }
-        if (rankFeedClass.isInstance(item)) {
+        if (hideHotDiscuss && rankFeedContentHotEvent != null) {
             try {
-                Object content = rankFeedTarget.get(item);
-                if (content != null && rankFeedContentClass.isInstance(content)) {
-                    rankFeedContentHotEvent.set(content, null);
-                }
+                rankFeedContentHotEvent.set(content, null);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (hideVoteCard && rankFeedContentVoteArea != null) {
+            try {
+                rankFeedContentVoteArea.set(content, null);
             } catch (Throwable ignored) {
             }
         }
     }
 
-    private static void stripHeadEntries(List<?> list, boolean hideTopClutter, boolean hideHotDiscuss) {
+    private static void sanitizeRankFeedItem(Object item, boolean hideHotDiscuss, boolean hideVoteCard) {
+        if (item == null || (!hideHotDiscuss && !hideVoteCard)
+                || rankFeedClass == null || rankFeedTarget == null) {
+            return;
+        }
+        if (rankFeedClass.isInstance(item)) {
+            try {
+                sanitizeRankFeedContent(rankFeedTarget.get(item), hideHotDiscuss, hideVoteCard);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void stripHeadEntries(List<?> list, boolean hideTopClutter, boolean hideHotDiscuss, boolean hideVoteCard) {
         if (list == null) {
             return;
         }
@@ -170,8 +196,8 @@ public class HeadZoneBanner implements IHook {
                             || (billboardLanternListClass != null && billboardLanternListClass.isInstance(item))
                             || (hotTopicClass != null && hotTopicClass.isInstance(item)))) {
                 list.remove(i);
-            } else if (hideHotDiscuss) {
-                clearHotEventFromRankFeed(item);
+            } else if (hideHotDiscuss || hideVoteCard) {
+                sanitizeRankFeedItem(item, hideHotDiscuss, hideVoteCard);
             }
         }
     }
@@ -187,19 +213,20 @@ public class HeadZoneBanner implements IHook {
                             && head_zone.getDeclaringClass().isInstance(param.args[0])) {
                         boolean hideTopClutter = Helper.prefs.getBoolean("switch_hot_top_clutter", true);
                         boolean hideHotDiscuss = Helper.prefs.getBoolean("switch_hot_discussion_pill", true);
+                        boolean hideVoteCard = Helper.prefs.getBoolean("switch_hot_vote_card", true);
                         if (hideTopClutter) {
                             head_zone.set(param.args[0], null);
                         }
-                        if (headZones != null && (hideTopClutter || hideHotDiscuss)) {
+                        if (headZones != null && (hideTopClutter || hideHotDiscuss || hideVoteCard)) {
                             Object hz = headZones.get(param.args[0]);
                             if (hz instanceof List<?>) {
-                                stripHeadEntries((List<?>) hz, hideTopClutter, hideHotDiscuss);
+                                stripHeadEntries((List<?>) hz, hideTopClutter, hideHotDiscuss, hideVoteCard);
                             }
                         }
-                        if (rankFeedListData != null && (hideTopClutter || hideHotDiscuss)) {
+                        if (rankFeedListData != null && (hideTopClutter || hideHotDiscuss || hideVoteCard)) {
                             Object data = rankFeedListData.get(param.args[0]);
                             if (data instanceof List<?>) {
-                                stripHeadEntries((List<?>) data, hideTopClutter, hideHotDiscuss);
+                                stripHeadEntries((List<?>) data, hideTopClutter, hideHotDiscuss, hideVoteCard);
                             }
                         }
                     }
@@ -234,22 +261,19 @@ public class HeadZoneBanner implements IHook {
             });
         }
 
-        // Hide the per-item "🔥 xxx 人正在热议 >" pill inside Hot List entries (RankFeedContent.hotEvent)
-        if (rankFeedContentDeserializer != null && rankFeedContentClass != null && rankFeedContentHotEvent != null) {
+        // Hide per-item "🔥 xxx 人正在热议 >" pills (hotEvent) and PK vote cards (voteArea) inside Hot List entries
+        if (rankFeedContentDeserializer != null && rankFeedContentClass != null
+                && (rankFeedContentHotEvent != null || rankFeedContentVoteArea != null)) {
             XposedBridge.hookAllMethods(rankFeedContentDeserializer, "deserialize", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs == null
-                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !Helper.prefs.getBoolean("switch_hot_discussion_pill", true)) {
+                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
                         return;
                     }
-                    Object result = param.getResult();
-                    if (rankFeedContentClass.isInstance(result)) {
-                        try {
-                            rankFeedContentHotEvent.set(result, null);
-                        } catch (Throwable ignored) {
-                        }
+                    boolean hideHotDiscuss = Helper.prefs.getBoolean("switch_hot_discussion_pill", true);
+                    boolean hideVoteCard = Helper.prefs.getBoolean("switch_hot_vote_card", true);
+                    if (hideHotDiscuss || hideVoteCard) {
+                        sanitizeRankFeedContent(param.getResult(), hideHotDiscuss, hideVoteCard);
                     }
                 }
             });
@@ -258,13 +282,13 @@ public class HeadZoneBanner implements IHook {
             XposedBridge.hookAllMethods(rankFeedViewTotalHolderNew, "onBindData", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (Helper.prefs == null
-                            || !Helper.prefs.getBoolean("switch_mainswitch", false)
-                            || !Helper.prefs.getBoolean("switch_hot_discussion_pill", true)) {
+                    if (Helper.prefs == null || !Helper.prefs.getBoolean("switch_mainswitch", false)) {
                         return;
                     }
-                    if (param.args.length > 0) {
-                        clearHotEventFromRankFeed(param.args[0]);
+                    boolean hideHotDiscuss = Helper.prefs.getBoolean("switch_hot_discussion_pill", true);
+                    boolean hideVoteCard = Helper.prefs.getBoolean("switch_hot_vote_card", true);
+                    if ((hideHotDiscuss || hideVoteCard) && param.args.length > 0) {
+                        sanitizeRankFeedItem(param.args[0], hideHotDiscuss, hideVoteCard);
                     }
                 }
             });

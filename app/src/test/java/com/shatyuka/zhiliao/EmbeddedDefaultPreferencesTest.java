@@ -52,6 +52,7 @@ public class EmbeddedDefaultPreferencesTest {
         assertTrue(prefs.getBoolean("switch_feed_close_btn", false));
         assertTrue(prefs.getBoolean("switch_hot_discussion_pill", false));
         assertTrue(prefs.getBoolean("switch_hot_top_clutter", false));
+        assertTrue(prefs.getBoolean("switch_hot_vote_card", false));
         assertTrue(prefs.getBoolean("switch_mine_promo_widgets", false));
         assertTrue(prefs.getBoolean("switch_comment_atmosphere", false));
         assertTrue(prefs.getBoolean("switch_push_guide_dialog", false));

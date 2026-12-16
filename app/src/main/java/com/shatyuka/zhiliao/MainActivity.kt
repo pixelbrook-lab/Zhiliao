@@ -999,6 +999,7 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_feed_close_btn", R.string.hide_feed_close_btn, R.string.hide_feed_close_btn_summary, true),
             HookOption("switch_hot_discussion_pill", R.string.hide_hot_discussion_pill, R.string.hide_hot_discussion_pill_summary, true),
             HookOption("switch_hot_top_clutter", R.string.hide_hot_top_clutter, R.string.hide_hot_top_clutter_summary, true),
+            HookOption("switch_hot_vote_card", R.string.hide_hot_vote_card, R.string.hide_hot_vote_card_summary, true),
             HookOption("switch_mine_promo_widgets", R.string.hide_mine_promo_widgets, R.string.hide_mine_promo_widgets_summary, true),
             HookOption("switch_comment_atmosphere", R.string.hide_comment_atmosphere, R.string.hide_comment_atmosphere_summary, true),
             HookOption("switch_push_guide_dialog", R.string.hide_push_guide_dialog, R.string.hide_push_guide_dialog_summary, true),

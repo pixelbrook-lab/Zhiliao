@@ -588,6 +588,9 @@ public class HookTest {
         Field rankHotEventField = HeadZoneBanner.class.getDeclaredField("rankFeedContentHotEvent");
         rankHotEventField.setAccessible(true);
         assertNotNull("RankFeedContent.hotEvent must resolve on 11.19.0", rankHotEventField.get(null));
+        Field rankVoteAreaField = HeadZoneBanner.class.getDeclaredField("rankFeedContentVoteArea");
+        rankVoteAreaField.setAccessible(true);
+        assertNotNull("RankFeedContent.voteArea must resolve on 11.19.0", rankVoteAreaField.get(null));
         Field rankHolderField = HeadZoneBanner.class.getDeclaredField("rankFeedViewTotalHolderNew");
         rankHolderField.setAccessible(true);
         assertNotNull("RankFeedViewTotalHolderNew must resolve on 11.19.0", rankHolderField.get(null));
