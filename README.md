@@ -26,6 +26,7 @@
 ## 相比上游的核心改造
 
 ### 1. 底层稳定性与兼容性彻底修复
+- **修复回答页过滤异常**。知乎交给 WebView 自行加载的请求保持原样。过滤回答中的搜索词时按实际字节数读取，超过 2 MiB 的响应保留原文，避免截断或补入空字符。
 - **修复 `XposedBridge.hookAllMethods` 父类串台**：沿父类链 Hook 时新增签名去重、跳过继承静态方法及 `targetType.isInstance(param.thisObject)` 实例类型守卫，彻底根治误伤 `BaseObjectStdDeserializer.deserialize` 导致知乎 `11.19.0` 本地账号 `people` JSON 损坏、「我的」页报「似乎出了点问题...」以及冷启掉登录问题。
 - **修复 `FeedTopHotBanner` 反序列化流错位**：改为 `afterHookedMethod` 置空并增加 `TemplateHeaderHolder` 视图折叠兜底。
 - **修复只读 `RemotePreferences` 缓存异常**：`DexResolver` 写入只读远程偏好失败时自动回退至宿主本地 `SharedPreferences` 缓存，消除 Vector / LSPosed API 102 下的 `Read only implementation` 报错。
@@ -76,15 +77,15 @@
 4. 打开「知了」开启总开关与所需选项，强停并重启知乎即可生效。
 
 ### 方式二：非 Root 免管理器一体包
-1. 如手机已安装官方知乎，请先卸载（因内嵌一体包使用本项目固定正式签名证书重签，无法直接覆盖官方签名版）。
-2. 从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载 `Zhihu_11.19.0_41910_Zhiliao_<版本>_lspatch.apk` 并直接安装。
-3. **无需 Root、无需安装 LSPatch 管理器、无需额外安装知了 App**，打开即可直接享受全套广告移除与界面净化（后续同签名新版可直接覆盖升级保留数据）。
+1. 需要 Android 9 或以上、支持 `arm64-v8a` 的设备。若已装官方知乎，两者签名不同，无法直接覆盖。切换前请备份草稿等本地数据并确认能重新登录，卸载会清除原应用数据。
+2. 从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载文件名以 `_lspatch.apk` 结尾的一体包。已装本项目同签名旧版一体包的用户可以直接尝试覆盖安装。
+3. 一体包内置知了和预设，无需另装管理器或模块。后续升级请下载新版一体包，独立模块的应用内更新不会替换内嵌模块。
 
 ---
 
 ## 运行要求
 
-- Android 8.0（API 26）及以上（免 Root 一体包基于 `arm64-v8a` 官方知乎，推荐 Android 9+ / 64 位设备）
+- 独立模块要求 Android 8.0（API 26）及以上。一体包要求 Android 9（API 28）及以上且支持 `arm64-v8a`。
 - Root 模块模式需支持现代 libxposed API 102 的 Vector / LSPosed 框架
 - 当前深度实测适配版本：知乎国内版 `11.19.0 (41910)`（其他 11.x 版本可通过内置兼容配置与 DexKit 自动回退适配）
 
@@ -104,7 +105,7 @@ cd Zhiliao
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.9.apk \
+  -m Zhiliao_26.12.15-custom.10.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

@@ -302,6 +302,7 @@ public class HotBanner implements IHook {
                             && param.args[0] != null
                             && "MainActivity".equals(param.args[0].getClass().getSimpleName())) {
                         param.setResult(null);
+                        android.util.Log.d("Zhiliao", "Blocked main panel bubble registration");
                     }
                 }
             });

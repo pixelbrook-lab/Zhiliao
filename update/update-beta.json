@@ -1,18 +1,18 @@
 {
     "schemaVersion": 1,
-    "versionCode": 2026121509,
-    "versionName": "26.12.15-custom.9",
-    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk",
+    "versionCode": 2026121510,
+    "versionName": "26.12.15-custom.10",
+    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
     "urls": [
-        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk",
-        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk",
-        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk",
-        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk",
-        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk",
-        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk",
-        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.9/Zhiliao_26.12.15-custom.9.apk"
+        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
+        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
+        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
+        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
+        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
+        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
+        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk"
     ],
-    "sha256": "a8d4d665aa4ae3562959e37c412db47234941ab8209970cc6588daf413261abb",
-    "changelog": "## 26.12.15-custom.9\n\n- **彻底根治首页底部居中图文悬浮推荐条逃逸（`switch_feed_float_tip`）**：反编译实锤该白底左图右字圆角卡片（如「我的第一次宴请小时候... / 长大了，给童年续个费」）并非 `app.feed.notification`，而是底部加号发布按钮的独立创作活动气泡 `panel_plus_bubble` / `panel_plus_bubble_new`（隐藏「+」导航栏按钮后仍独立弹在底栏正上方）。\n  - **源头断链**：Hook 非混淆跨模块生命周期入口 `Cross_PanelLifeCircle.onActivityCreated`，阻止将 `MainActivity` 注册进加号气泡调度器（从源头停掉 MQTT 订阅、接口请求与定时弹泡）。\n  - **视图兜底**：拦截 `BubbleView` 与 `BubbleViewNew` 构造器及 `setData(BubbleCommon)`，强制 `GONE` 与 `0×0` 折叠，不误伤手动打开的发布面板。\n- **补齐同类首页底部浮条覆盖（归口同一开关 `switch_feed_float_tip`）**：一并拦截首页底部「上次浏览 / 继续阅读」浮动卡片 `GrowthReadingCardView`、站内底部推送横幅 `BottomNotificationView`，并修正 11.19.0 混淆版 `UserGuideDelegate` 展示方法定位。\n- 同步修复 `FeedAd` 在 11.19.0 上的 `RankFeed.feedPromotionExtra` / `promotionExtraStr` 字段适配；全部 66 项单元测试（显式加载知乎 `11.19.0 / 41910` 真实字节码，0 失败）与 `lintVitalRelease` 全绿通过，同步更新免 Root 内嵌一体包（LSPatch v1.2-492 / API 102）与三件套 Release。\n",
-    "publishedAt": "2026-12-18T02:00:40Z"
+    "sha256": "db1cfcd6f42ae80889e8174ac24f2396d49827122878b6dcdfeb2402f0399e6b",
+    "changelog": "## 知了 26.12.15-custom.10\n\n适配知乎国内版 11.19.0（41910）。\n\n- 修复回答页过滤搜索词时的空指针。知乎将请求交给 WebView 自行加载时，知了会保留原有加载行为。\n- 修复分段读取可能截断正文或补入空字符的问题。超过 2 MiB 的回答页响应保留原文。\n- 保留首页底部悬浮推荐条的原有拦截范围，增加一条不含浏览内容的调试日志，便于确认首页加号气泡是否被拦截。\n\n使用官方知乎和独立模块的用户只需更新知了并重启知乎。免 Root 用户请在 GitHub Releases 下载对应的一体包。\n",
+    "publishedAt": "2026-12-18T11:44:46Z"
 }
