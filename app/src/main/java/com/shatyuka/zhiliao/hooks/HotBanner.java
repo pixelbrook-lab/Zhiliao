@@ -1,6 +1,7 @@
 package com.shatyuka.zhiliao.hooks;
 
 import android.view.View;
+import android.view.ViewGroup;
 
 import com.shatyuka.zhiliao.Helper;
 
@@ -19,6 +20,11 @@ public class HotBanner implements IHook {
     static Class<?> FloatNotificationViewTextLeft;
     static Class<?> FloatNotificationViewTextRight;
     static Class<?> UserGuideDelegate;
+    static Class<?> CrossPanelLifeCircle;
+    static Class<?> PanelBubbleView;
+    static Class<?> PanelBubbleViewNew;
+    static Class<?> GrowthReadingCardView;
+    static Class<?> BottomNotificationView;
     static Class<?> PushGuideDialogInterfaceImpl;
     static Class<?> FeedGuideOpenPushDialog;
 
@@ -35,6 +41,11 @@ public class HotBanner implements IHook {
         FloatNotificationViewTextLeft = null;
         FloatNotificationViewTextRight = null;
         UserGuideDelegate = null;
+        CrossPanelLifeCircle = null;
+        PanelBubbleView = null;
+        PanelBubbleViewNew = null;
+        GrowthReadingCardView = null;
+        BottomNotificationView = null;
         PushGuideDialogInterfaceImpl = null;
         FeedGuideOpenPushDialog = null;
         try {
@@ -62,6 +73,26 @@ public class HotBanner implements IHook {
         } catch (ClassNotFoundException ignored) {
         }
         try {
+            CrossPanelLifeCircle = classLoader.loadClass("com.zhihu.android.panel.ui.attach.Cross_PanelLifeCircle");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            PanelBubbleView = classLoader.loadClass("com.zhihu.android.panel.ui.bubble.BubbleView");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            PanelBubbleViewNew = classLoader.loadClass("com.zhihu.android.panel.ui.bubble.BubbleViewNew");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            GrowthReadingCardView = classLoader.loadClass("com.zhihu.android.growth.view.GrowthReadingCardView");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
+            BottomNotificationView = classLoader.loadClass("com.zhihu.android.push.inapp.BottomNotificationView");
+        } catch (ClassNotFoundException ignored) {
+        }
+        try {
             PushGuideDialogInterfaceImpl = classLoader.loadClass("com.zhihu.android.growth.impl.PushGuideDialogInterfaceImpl");
         } catch (ClassNotFoundException ignored) {
         }
@@ -71,6 +102,7 @@ public class HotBanner implements IHook {
         }
         if (InternalNotificationManager == null
                 && FloatNotificationManager == null
+                && CrossPanelLifeCircle == null
                 && PushGuideDialogInterfaceImpl == null) {
             throw new ClassNotFoundException("InternalNotificationManager / FloatNotificationManager");
         }
@@ -81,6 +113,31 @@ public class HotBanner implements IHook {
                 && Helper.prefs.getBoolean("switch_mainswitch", false)
                 && (Helper.prefs.getBoolean("switch_feed_float_tip", true)
                         || Helper.prefs.getBoolean("switch_hotbanner", false));
+    }
+
+    private static boolean isHookableInstanceMethod(Method m) {
+        int mod = m.getModifiers();
+        return !Modifier.isStatic(mod)
+                && !Modifier.isAbstract(mod)
+                && !Modifier.isNative(mod)
+                && !m.isSynthetic()
+                && !m.isBridge();
+    }
+
+    private static void collapseView(Object candidate) {
+        if (!(candidate instanceof View view)) {
+            return;
+        }
+        try {
+            view.setVisibility(View.GONE);
+            ViewGroup.LayoutParams lp = view.getLayoutParams();
+            if (lp != null) {
+                lp.width = 0;
+                lp.height = 0;
+                view.setLayoutParams(lp);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void notifyDismissCallback(Object callback) {
@@ -106,13 +163,79 @@ public class HotBanner implements IHook {
                 continue;
             }
             for (Method m : viewCls.getDeclaredMethods()) {
-                int mod = m.getModifiers();
-                if (Modifier.isStatic(mod) || Modifier.isAbstract(mod) || Modifier.isNative(mod) || m.isSynthetic()) {
+                if (!isHookableInstanceMethod(m)) {
                     continue;
                 }
                 Class<?>[] pts = m.getParameterTypes();
                 if (pts.length >= 1
                         && pts[0].getName().startsWith("com.zhihu.android.api.model.InternalNotification")) {
+                    result.add(m);
+                }
+            }
+        }
+        return result;
+    }
+
+    static List<Method> collectExtraBottomFloatMethods() {
+        List<Method> result = new ArrayList<>();
+        // Bottom plus-button creative topic bubble views (BubbleView / BubbleViewNew)
+        Class<?>[] bubbleViews = new Class<?>[]{PanelBubbleView, PanelBubbleViewNew};
+        for (Class<?> cls : bubbleViews) {
+            if (cls == null) {
+                continue;
+            }
+            for (Method m : cls.getDeclaredMethods()) {
+                if (!isHookableInstanceMethod(m)) {
+                    continue;
+                }
+                if ("setData".equals(m.getName()) && m.getParameterCount() == 1) {
+                    result.add(m);
+                }
+            }
+        }
+        // Bottom "上次浏览 / 继续阅读" floating reading guide card response handler
+        if (GrowthReadingCardView != null) {
+            for (Method m : GrowthReadingCardView.getDeclaredMethods()) {
+                if (!isHookableInstanceMethod(m)) {
+                    continue;
+                }
+                Class<?>[] pts = m.getParameterTypes();
+                if (m.getReturnType() == void.class
+                        && pts.length == 1
+                        && "retrofit2.Response".equals(pts[0].getName())) {
+                    result.add(m);
+                }
+            }
+        }
+        // In-app bottom push banner view bind methods (2 or 3 String args)
+        if (BottomNotificationView != null) {
+            for (Method m : BottomNotificationView.getDeclaredMethods()) {
+                if (!isHookableInstanceMethod(m)) {
+                    continue;
+                }
+                Class<?>[] pts = m.getParameterTypes();
+                if (m.getReturnType() == void.class && (pts.length == 2 || pts.length == 3)) {
+                    boolean allStrings = true;
+                    for (Class<?> pt : pts) {
+                        if (pt != String.class) {
+                            allStrings = false;
+                            break;
+                        }
+                    }
+                    if (allStrings) {
+                        result.add(m);
+                    }
+                }
+            }
+        }
+        // UserGuideDelegate obfuscated showUserGuide(boolean)
+        if (UserGuideDelegate != null) {
+            for (Method m : UserGuideDelegate.getDeclaredMethods()) {
+                if (!isHookableInstanceMethod(m)) {
+                    continue;
+                }
+                Class<?>[] pts = m.getParameterTypes();
+                if (m.getReturnType() == void.class && pts.length == 1 && pts[0] == boolean.class) {
                     result.add(m);
                 }
             }
@@ -131,6 +254,25 @@ public class HotBanner implements IHook {
             }
         };
 
+        XC_MethodHook hideViewAfterCtor = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                if (shouldBlockFeedFloatTip()) {
+                    collapseView(param.thisObject);
+                }
+            }
+        };
+
+        XC_MethodHook blockViewBind = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                if (shouldBlockFeedFloatTip()) {
+                    collapseView(param.thisObject);
+                    param.setResult(null);
+                }
+            }
+        };
+
         if (InternalNotificationManager != null) {
             XposedBridge.hookAllMethods(InternalNotificationManager, "fetchFloatNotification", blockFloatHook);
             XposedBridge.hookAllMethods(InternalNotificationManager, "showInternalNotification", blockFloatHook);
@@ -143,29 +285,43 @@ public class HotBanner implements IHook {
             XposedBridge.hookAllMethods(FloatNotificationManager, "consumeWindow", blockFloatHook);
         }
         if (AbstractNotificationView != null) {
-            XposedBridge.hookAllConstructors(AbstractNotificationView, new XC_MethodHook() {
+            XposedBridge.hookAllConstructors(AbstractNotificationView, hideViewAfterCtor);
+        }
+        for (Method m : collectNotificationBindMethods()) {
+            XposedBridge.hookMethod(m, blockViewBind);
+        }
+
+        // Primary root cause fix: stop Cross_PanelLifeCircle from registering MainActivity into
+        // the bottom "+" publish-button creative topic bubble scheduler (panel_plus_bubble / panel_plus_bubble_new).
+        if (CrossPanelLifeCircle != null) {
+            XposedBridge.hookAllMethods(CrossPanelLifeCircle, "onActivityCreated", new XC_MethodHook() {
                 @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    if (shouldBlockFeedFloatTip() && param.thisObject instanceof View view) {
-                        view.setVisibility(View.GONE);
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (shouldBlockFeedFloatTip()
+                            && param.args.length > 0
+                            && param.args[0] != null
+                            && "MainActivity".equals(param.args[0].getClass().getSimpleName())) {
+                        param.setResult(null);
                     }
                 }
             });
         }
-        XC_MethodHook blockViewBind = new XC_MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
-                if (shouldBlockFeedFloatTip()) {
-                    if (param.thisObject instanceof View view) {
-                        view.setVisibility(View.GONE);
-                    }
-                    param.setResult(null);
-                }
-            }
-        };
-        for (Method m : collectNotificationBindMethods()) {
+        if (PanelBubbleView != null) {
+            XposedBridge.hookAllConstructors(PanelBubbleView, hideViewAfterCtor);
+        }
+        if (PanelBubbleViewNew != null) {
+            XposedBridge.hookAllConstructors(PanelBubbleViewNew, hideViewAfterCtor);
+        }
+        if (GrowthReadingCardView != null) {
+            XposedBridge.hookAllConstructors(GrowthReadingCardView, hideViewAfterCtor);
+        }
+        if (BottomNotificationView != null) {
+            XposedBridge.hookAllConstructors(BottomNotificationView, hideViewAfterCtor);
+        }
+        for (Method m : collectExtraBottomFloatMethods()) {
             XposedBridge.hookMethod(m, blockViewBind);
         }
+
         if (UserGuideDelegate != null) {
             XposedBridge.hookAllMethods(UserGuideDelegate, "fetchUserGuideConfig", blockFloatHook);
             XposedBridge.hookAllMethods(UserGuideDelegate, "showUserGuide", blockFloatHook);

@@ -40,7 +40,7 @@
 - **隐藏顶部活动频道标签**（`switch_top_activity_tab`）：移除首页顶部导航栏左侧「年度趋势报告」等运营活动标签（`TopTabs.topActivity` 与 `tabType="activity"`），完整保留「关注 / 推荐 / 热榜」及自选频道。
 - **隐藏顶部右侧「听」按钮**（`switch_top_audio`）：移除首页顶部导航栏最右侧「听」按钮，完整保留「频道编辑」。
 - **隐藏推荐页顶部焦点横幅**（`switch_feed_focus_banner`）：移除推荐页顶部活动推广焦点图横幅（`AdFocusData` / `AdFocusView`）。
-- **隐藏首页底部悬浮推荐条**（`switch_feed_float_tip`）：全链路拦截推荐页底部浮出的活动/话题图文悬浮卡片与引导气泡（`InternalNotificationManager`、`FloatNotificationManager`、`AbstractNotificationView`、`UserGuideDelegate`）。
+- **隐藏首页底部悬浮推荐条**（`switch_feed_float_tip`）：全链路拦截首页底部浮出的加号创作活动气泡（`Cross_PanelLifeCircle`、`BubbleView` / `BubbleViewNew`）、图文悬浮通知（`InternalNotificationManager`、`FloatNotificationManager`、`FloatNotificationViewTextLeft` / `Right`）、底部继续阅读浮卡（`GrowthReadingCardView`）、站内底部推送横幅（`BottomNotificationView`）与引导气泡（`UserGuideDelegate`）。
 - **隐藏推荐卡片右下角关闭按钮**（`switch_feed_close_btn`）：精准移除 SDUI 推荐卡片右下角「×」（`Action$Type.Feedback`，含组合 `tailElement` 递归清理）不感兴趣按钮，防止滑动误触，完整保留赞同 / 收藏 / 评论。
 - **隐藏卡片底部「正在热议」条**（`switch_hot_discussion_pill`）：同时移除推荐页卡片底部与热榜条目底部（`RankFeedContent.hotEvent`）的「🔥 … 人正在热议 >」胶囊条。
 - **隐藏热榜顶部话题与专栏栏**（`switch_hot_top_clutter`）：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标快捷栏（知乎日报 / 每周必看 / 活动广场）及「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），首屏直出纯热榜。
@@ -104,7 +104,7 @@ cd Zhiliao
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.8.apk \
+  -m Zhiliao_26.12.15-custom.9.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

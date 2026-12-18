@@ -627,6 +627,27 @@ public class HookTest {
             assertFalse("Hooked notification method must not be abstract: " + bm, Modifier.isAbstract(bm.getModifiers()));
             assertFalse("Hooked notification method must not be native: " + bm, Modifier.isNative(bm.getModifiers()));
         }
+        for (String fName : new String[]{
+                "CrossPanelLifeCircle",
+                "PanelBubbleView",
+                "PanelBubbleViewNew",
+                "GrowthReadingCardView",
+                "BottomNotificationView"
+        }) {
+            Field f = HotBanner.class.getDeclaredField(fName);
+            f.setAccessible(true);
+            assertNotNull(fName + " must resolve on 11.19.0", f.get(null));
+        }
+        Method collectExtra = HotBanner.class.getDeclaredMethod("collectExtraBottomFloatMethods");
+        collectExtra.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<Method> extraFloatMethods = (List<Method>) collectExtra.invoke(null);
+        assertTrue("Extra bottom float methods (plus bubble / reading card / bottom push / user guide) must resolve on 11.19.0",
+                extraFloatMethods.size() >= 6);
+        for (Method em : extraFloatMethods) {
+            assertFalse("Hooked bottom float method must not be abstract: " + em, Modifier.isAbstract(em.getModifiers()));
+            assertFalse("Hooked bottom float method must not be native: " + em, Modifier.isNative(em.getModifiers()));
+        }
         Field userGuideField = HotBanner.class.getDeclaredField("UserGuideDelegate");
         userGuideField.setAccessible(true);
         assertNotNull("UserGuideDelegate must resolve on 11.19.0", userGuideField.get(null));

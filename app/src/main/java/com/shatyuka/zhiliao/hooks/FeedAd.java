@@ -33,6 +33,7 @@ public class FeedAd implements IHook {
     static Field TemplateRoot_promotionExtra;
     static Field TemplateRoot_brandPromotionExtra;
     static Field RankFeed_promotionExtra;
+    static Field RankFeed_promotionExtraStr;
     static Class<?> AdFocusData;
     static Class<?> AdFocusDataDeserializer;
     static Class<?> AdFocusView;
@@ -88,6 +89,7 @@ public class FeedAd implements IHook {
         TemplateRoot_promotionExtra = null;
         TemplateRoot_brandPromotionExtra = null;
         RankFeed_promotionExtra = null;
+        RankFeed_promotionExtraStr = null;
         AdFocusData = null;
         AdFocusDataDeserializer = null;
         AdFocusView = null;
@@ -171,8 +173,15 @@ public class FeedAd implements IHook {
         }
         try {
             RankFeed = classLoader.loadClass("com.zhihu.android.api.model.RankFeed");
+            for (String fn : new String[]{"feedPromotionExtra", "promotionExtra"}) {
+                try {
+                    RankFeed_promotionExtra = RankFeed.getField(fn);
+                    break;
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
             try {
-                RankFeed_promotionExtra = RankFeed.getField("promotionExtra");
+                RankFeed_promotionExtraStr = RankFeed.getField("promotionExtraStr");
             } catch (NoSuchFieldException ignored) {
             }
         } catch (ClassNotFoundException ignored) {
@@ -708,9 +717,16 @@ public class FeedAd implements IHook {
                     return true;
                 }
             }
-            if (RankFeed != null && RankFeed.isInstance(item)
-                    && RankFeed_promotionExtra != null && RankFeed_promotionExtra.get(item) != null) {
-                return true;
+            if (RankFeed != null && RankFeed.isInstance(item)) {
+                if (RankFeed_promotionExtra != null && RankFeed_promotionExtra.get(item) != null) {
+                    return true;
+                }
+                if (RankFeed_promotionExtraStr != null) {
+                    Object raw = RankFeed_promotionExtraStr.get(item);
+                    if (raw instanceof String s && CustomFilter.isCommercialPromotion(s)) {
+                        return true;
+                    }
+                }
             }
         } catch (Throwable ignored) {
         }
