@@ -2,6 +2,7 @@ package com.shatyuka.zhiliao;
 
 import com.shatyuka.zhiliao.hooks.AnswerAd;
 import com.shatyuka.zhiliao.hooks.AnswerListAd;
+import com.shatyuka.zhiliao.hooks.AppUpdateBlock;
 import com.shatyuka.zhiliao.hooks.Article;
 import com.shatyuka.zhiliao.hooks.AutoRefresh;
 import com.shatyuka.zhiliao.hooks.CashEntry;
@@ -24,6 +25,7 @@ import com.shatyuka.zhiliao.hooks.NavRes;
 import com.shatyuka.zhiliao.hooks.NextAnswer;
 import com.shatyuka.zhiliao.hooks.RedDot;
 import com.shatyuka.zhiliao.hooks.SearchAd;
+import com.shatyuka.zhiliao.hooks.SearchPurify;
 import com.shatyuka.zhiliao.hooks.ShareAd;
 import com.shatyuka.zhiliao.hooks.StatusBar;
 import com.shatyuka.zhiliao.hooks.Tag;
@@ -676,6 +678,102 @@ public class HookTest {
         Field atmBindMethod = CommentAd.class.getDeclaredField("atmosphereHolderBindMethod");
         atmBindMethod.setAccessible(true);
         assertNotNull("AtmosphereHolder typed bind method must resolve on 11.19.0", atmBindMethod.get(null));
+        for (String rnField : new String[]{
+                "RnResponseUtilClass",
+                "rnResponseHeadersMethod",
+                "rnDataReceivedMethod",
+                "rnIncrementalDataMethod",
+                "rnCompleteMethod"
+        }) {
+            Field f = CommentAd.class.getDeclaredField(rnField);
+            f.setAccessible(true);
+            assertNotNull("CommentAd." + rnField + " must resolve on 11.19.0", f.get(null));
+        }
+
+        Class<?> rnSanitizer = Class.forName("com.shatyuka.zhiliao.hooks.RnResponseSanitizer");
+        for (String sanField : new String[]{
+                "RnNetworkingCallbackClass",
+                "rnCallbackOnResponseMethod",
+                "okResponseCodeMethod",
+                "okResponseRequestMethod",
+                "okRequestUrlMethod",
+                "okResponseHeaderMethod",
+                "okResponseBodyMethod",
+                "okResponseNewBuilderMethod",
+                "okResponseBodyContentTypeMethod",
+                "okResponseBodyBytesMethod",
+                "okResponseBodyCreateBytesMethod",
+                "okResponseBuilderRemoveHeaderMethod",
+                "okResponseBuilderBodyMethod",
+                "okResponseBuilderBuildMethod"
+        }) {
+            Field f = rnSanitizer.getDeclaredField(sanField);
+            f.setAccessible(true);
+            assertNotNull("RnResponseSanitizer." + sanField + " must resolve on 11.19.0", f.get(null));
+        }
+
+        // Verify SearchPurify (AI search compact box + floating voice ask + result follow-up voice bar + activity pendant)
+        resetState(SearchPurify.class);
+        new SearchPurify().init(cl);
+        for (String spField : new String[]{
+                "SearchWidgetHolder2",
+                "holderContainerField",
+                "holderCompactStateField",
+                "holderRefreshMethod",
+                "holderApplyCompactMethod",
+                "holderSetSwitchSilentlyMethod",
+                "holderUpdateAiStateMethod",
+                "holderEnableCompactFlagMethod",
+                "holderPublicRefreshMethod",
+                "SearchExperimentClass",
+                "experimentKanshanUiMethod",
+                "experimentVoiceSearchMethod",
+                "SearchVoiceHelperClass",
+                "SearchVoiceEmbedPanelView",
+                "SearchAudioPanelView",
+                "FollowUpBarController",
+                "FollowUpSearchBarView",
+                "RnBaseViewManagerClass",
+                "rnSetTestIdMethod"
+        }) {
+            Field f = SearchPurify.class.getDeclaredField(spField);
+            f.setAccessible(true);
+            assertNotNull("SearchPurify." + spField + " must resolve on 11.19.0", f.get(null));
+        }
+        Field voiceAttachField = SearchPurify.class.getDeclaredField("voiceAttachMethods");
+        voiceAttachField.setAccessible(true);
+        assertTrue("SearchPurify.voiceAttachMethods must resolve a/b on 11.19.0",
+                ((List<?>) voiceAttachField.get(null)).size() >= 2);
+        Field followUpCtrlField = SearchPurify.class.getDeclaredField("followUpControllerMethods");
+        followUpCtrlField.setAccessible(true);
+        assertTrue("SearchPurify.followUpControllerMethods must resolve on 11.19.0",
+                ((List<?>) followUpCtrlField.get(null)).size() >= 2);
+
+        // Verify AppUpdateBlock (automatic update/beta popups + silent APK downloads)
+        resetState(AppUpdateBlock.class);
+        new AppUpdateBlock().init(cl);
+        for (String upField : new String[]{
+                "UpdateManagerClass",
+                "PackageInfoClass",
+                "checkUpdateMethod",
+                "handlePackageInfoMethod",
+                "routeUpgradeDialogMethod",
+                "silentDownloadMethod",
+                "zhongCeActionMethod",
+                "showForceDialogMethod",
+                "showZhongCeDialogMethod",
+                "checkSsoInternalMethod",
+                "showZhongCeH5Method",
+                "UpgradeDialogFragmentClass",
+                "upgradeDialogGetArgsMethod",
+                "upgradeDialogPopSelfMethod",
+                "ZhongCeSimpleDialogClass",
+                "ForceUpdateDialogClass"
+        }) {
+            Field f = AppUpdateBlock.class.getDeclaredField(upField);
+            f.setAccessible(true);
+            assertNotNull("AppUpdateBlock." + upField + " must resolve on 11.19.0", f.get(null));
+        }
 
         resetState(TopActivityTab.class);
         new TopActivityTab().init(cl);
@@ -851,5 +949,90 @@ public class HookTest {
         Field rankPromo = FeedAd.class.getDeclaredField("RankFeed_promotionExtra");
         rankPromo.setAccessible(true);
         assertNotNull("RankFeed.promotionExtra must resolve on 11.19.0", rankPromo.get(null));
+    }
+
+    @Test
+    public void commentAdStripsRnAtmosphereFieldSafelyWithoutCorruptingCommentText() throws Throwable {
+        Method strip = CommentAd.class.getDeclaredMethod("stripJsonFieldToNull", String.class, String.class);
+        strip.setAccessible(true);
+        Method isCommentUrl = CommentAd.class.getDeclaredMethod("isCommentResponseUrl", String.class);
+        isCommentUrl.setAccessible(true);
+
+        assertTrue((boolean) isCommentUrl.invoke(null, "https://api.zhihu.com/comment_v5/answers/123/root_comment?order_by=score&limit=20"));
+        assertTrue((boolean) isCommentUrl.invoke(null, "https://api.zhihu.com/comment_v5/comment/456/child_comments?limit=20"));
+        assertFalse((boolean) isCommentUrl.invoke(null, "https://api.zhihu.com/topstory/recommend"));
+
+        String sample = "{\"paging\":{\"is_end\":false},"
+                + "\"data\":[{\"content\":\"讨论一下 \\\"atmosphere_voting_config\\\":{\\\"a\\\":1} 这个字段\"}],"
+                + "\"atmosphere_voting_config\":{\"daily_frequency\":1,\"title\":\"你对该内容下的评论氛围是否满意？\","
+                + "\"detail\":[{\"title\":\"不满\",\"note\":\"a\\\"b}c\"},{\"title\":\"满意\"}]},"
+                + "\"common_counts\":99}";
+        String cleaned = (String) strip.invoke(null, sample, "atmosphere_voting_config");
+        assertTrue("Real atmosphere_voting_config object must be replaced with null",
+                cleaned.contains("\"atmosphere_voting_config\":null,\"common_counts\":99"));
+        assertTrue("Comment text mentioning atmosphere_voting_config must stay untouched",
+                cleaned.contains("讨论一下 \\\"atmosphere_voting_config\\\":{\\\"a\\\":1} 这个字段"));
+        // Resulting JSON must remain valid JSON
+        org.json.JSONObject parsed = new org.json.JSONObject(cleaned);
+        assertTrue("Parsed atmosphere_voting_config must be JSONObject.NULL", parsed.isNull("atmosphere_voting_config"));
+        assertEquals(99, parsed.getInt("common_counts"));
+
+        // Already null or unrelated JSON returns same reference without reallocation
+        String alreadyNull = "{\"atmosphere_voting_config\":null,\"common_counts\":1}";
+        assertEquals(alreadyNull, strip.invoke(null, alreadyNull, "atmosphere_voting_config"));
+        String truncated = "{\"atmosphere_voting_config\":{\"daily_frequency\":1";
+        assertEquals(truncated, strip.invoke(null, truncated, "atmosphere_voting_config"));
+    }
+
+    @Test
+    public void searchPurifyStripsPendantWithoutTouchingAvatarPendantOrResultText() throws Throwable {
+        Class<?> rnSanitizer = Class.forName("com.shatyuka.zhiliao.hooks.RnResponseSanitizer");
+        Method strip = rnSanitizer.getDeclaredMethod("stripJsonFieldToNull", String.class, String.class);
+        strip.setAccessible(true);
+        Method isSearchUrl = SearchPurify.class.getDeclaredMethod("isSearchResponseUrl", String.class);
+        isSearchUrl.setAccessible(true);
+
+        assertTrue((boolean) isSearchUrl.invoke(null, "https://api.zhihu.com/search_v3?t=general&q=%E5%92%96%E5%95%A1"));
+        assertTrue((boolean) isSearchUrl.invoke(null, "https://www.zhihu.com/api/v4/search/general?q=test"));
+        assertFalse((boolean) isSearchUrl.invoke(null, "https://api.zhihu.com/topstory/recommend"));
+
+        String searchJson = "{\"paging\":{\"is_end\":false},"
+                + "\"data\":[{\"author\":{\"name\":\"咖啡师\",\"avatar_pendant\":\"https://pic.zhimg.com/frame.png\"},"
+                + "\"excerpt\":\"文中提到 \\\"pendant\\\":{\\\"id\\\":1} 挂件\"}],"
+                + "\"pendant\":{\"id\":\"card_draw_2026\",\"image\":\"https://pic.zhimg.com/draw.png\",\"url\":\"zhihu://promo\"}}";
+        String cleaned = (String) strip.invoke(null, searchJson, "pendant");
+        org.json.JSONObject parsed = new org.json.JSONObject(cleaned);
+        assertTrue("Top-level pendant must be nullified", parsed.isNull("pendant"));
+        assertEquals("Author avatar_pendant must remain intact",
+                "https://pic.zhimg.com/frame.png",
+                parsed.getJSONArray("data").getJSONObject(0).getJSONObject("author").getString("avatar_pendant"));
+        assertTrue("Excerpt mentioning pendant must stay untouched",
+                parsed.getJSONArray("data").getJSONObject(0).getString("excerpt").contains("\"pendant\""));
+
+        // Gzip helper round-trip
+        java.io.ByteArrayOutputStream rawOut = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(rawOut)) {
+            gz.write(searchJson.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        byte[] gzBytes = rawOut.toByteArray();
+        Method isGzip = rnSanitizer.getDeclaredMethod("isGzipBytes", byte[].class);
+        isGzip.setAccessible(true);
+        Method gunzip = rnSanitizer.getDeclaredMethod("gunzip", byte[].class);
+        gunzip.setAccessible(true);
+        assertTrue((boolean) isGzip.invoke(null, (Object) gzBytes));
+        byte[] unzipped = (byte[]) gunzip.invoke(null, (Object) gzBytes);
+        assertEquals(searchJson, new String(unzipped, java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void appUpdateBlockDistinguishesManualFromAutomaticChecks() throws Throwable {
+        Method isFromUser = AppUpdateBlock.class.getDeclaredMethod("isFromUserArgument", Object.class);
+        isFromUser.setAccessible(true);
+        assertTrue((boolean) isFromUser.invoke(null, Boolean.TRUE));
+        assertTrue((boolean) isFromUser.invoke(null, "true"));
+        assertTrue((boolean) isFromUser.invoke(null, "TRUE"));
+        assertFalse((boolean) isFromUser.invoke(null, Boolean.FALSE));
+        assertFalse((boolean) isFromUser.invoke(null, "false"));
+        assertFalse((boolean) isFromUser.invoke(null, (Object) null));
     }
 }

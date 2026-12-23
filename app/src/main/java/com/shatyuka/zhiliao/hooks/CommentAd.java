@@ -5,16 +5,15 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import com.shatyuka.zhiliao.Helper;
+import com.shatyuka.zhiliao.xposed.XC_MethodHook;
+import com.shatyuka.zhiliao.xposed.XposedBridge;
+import com.shatyuka.zhiliao.xposed.XposedHelpers;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
-
-import com.shatyuka.zhiliao.xposed.XC_MethodHook;
-import com.shatyuka.zhiliao.xposed.XposedBridge;
-import com.shatyuka.zhiliao.xposed.XposedHelpers;
 
 public class CommentAd implements IHook {
     static Class<?> CommentListAd;
@@ -26,6 +25,13 @@ public class CommentAd implements IHook {
     static final List<Method> atmosphereHelperMethods = new ArrayList<>();
     static Method atmosphereHolderBindMethod;
     static Field viewHolderItemView;
+
+    // Exposed references mirroring RnResponseSanitizer for compatibility & unit tests
+    static Class<?> RnResponseUtilClass;
+    static Method rnResponseHeadersMethod;
+    static Method rnDataReceivedMethod;
+    static Method rnIncrementalDataMethod;
+    static Method rnCompleteMethod;
 
     @Override
     public String getName() {
@@ -44,13 +50,19 @@ public class CommentAd implements IHook {
         atmosphereHolderBindMethod = null;
         viewHolderItemView = null;
 
+        RnResponseUtilClass = null;
+        rnResponseHeadersMethod = null;
+        rnDataReceivedMethod = null;
+        rnIncrementalDataMethod = null;
+        rnCompleteMethod = null;
+
         try {
             CommentListAd = classLoader.loadClass("com.zhihu.android.api.model.CommentListAd");
         } catch (ClassNotFoundException e) {
             CommentListAd = classLoader.loadClass("com.zhihu.android.adbase.model.CommentListAd");
         }
 
-        // 11.x CommentListFragment (covers both root comments and sub-comment reply sheets):
+        // 11.x native CommentListFragment (covers native root comments and sub-comment reply sheets):
         // Discover AtmosphereUIHelper + response bean via stable reflection (avoid hooking only 5-byte ART-inlined getter).
         try {
             Class<?> commentListFragment = classLoader.loadClass("com.zhihu.android.comment_for_v7.view.CommentListFragment");
@@ -130,12 +142,34 @@ public class CommentAd implements IHook {
             }
         } catch (Throwable ignored) {
         }
+
+        // 11.19.0+ OneRN comments (OneRNCommentFragment) fetch /comment_v5/... via React Native NetworkingModule
+        RnResponseSanitizer.init(classLoader);
+        RnResponseUtilClass = RnResponseSanitizer.RnResponseUtilClass;
+        rnResponseHeadersMethod = RnResponseSanitizer.rnResponseHeadersMethod;
+        rnDataReceivedMethod = RnResponseSanitizer.rnDataReceivedMethod;
+        rnIncrementalDataMethod = RnResponseSanitizer.rnIncrementalDataMethod;
+        rnCompleteMethod = RnResponseSanitizer.rnCompleteMethod;
     }
 
-    private static boolean shouldHideAtmosphere() {
+    static boolean shouldHideAtmosphere() {
         return Helper.prefs != null
                 && Helper.prefs.getBoolean("switch_mainswitch", false)
                 && Helper.prefs.getBoolean("switch_comment_atmosphere", true);
+    }
+
+    static boolean isCommentResponseUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return false;
+        }
+        return url.contains("/comment_v5/")
+                || url.contains("/root_comment")
+                || url.contains("/child_comments")
+                || url.contains("/comments?");
+    }
+
+    static String stripJsonFieldToNull(String json, String fieldName) {
+        return RnResponseSanitizer.stripJsonFieldToNull(json, fieldName);
     }
 
     private static void collapseHolderView(Object holder) {
@@ -182,7 +216,7 @@ public class CommentAd implements IHook {
         } catch (Throwable ignored) {
         }
 
-        // Layer 1: Block AtmosphereUIHelper insertion methods (large non-inlined methods) before any survey item is added
+        // Layer 1: Block native AtmosphereUIHelper insertion methods (large non-inlined methods) before any survey item is added
         if (!atmosphereHelperMethods.isEmpty()) {
             XC_MethodHook skipHelper = new XC_MethodHook() {
                 @Override
@@ -197,7 +231,7 @@ public class CommentAd implements IHook {
             }
         }
 
-        // Layer 2: Nullify atmosphereConfig on deserialization/setter write
+        // Layer 2: Nullify atmosphereConfig on native deserialization/setter write
         if (setAtmosphereConfig != null) {
             XposedBridge.hookMethod(setAtmosphereConfig, new XC_MethodHook() {
                 @Override
@@ -209,7 +243,7 @@ public class CommentAd implements IHook {
             });
         }
 
-        // Layer 3: Fallback getter hook (for interpreted paths)
+        // Layer 3: Fallback native getter hook (for interpreted paths)
         if (getAtmosphereConfig != null) {
             XposedBridge.hookMethod(getAtmosphereConfig, new XC_MethodHook() {
                 @Override
@@ -221,7 +255,7 @@ public class CommentAd implements IHook {
             });
         }
 
-        // Layer 4: Collapse AtmosphereHolder itemView & children on construction, typed bind, and onBindData
+        // Layer 4: Collapse native AtmosphereHolder itemView & children on construction, typed bind, and onBindData
         if (AtmosphereHolder != null && viewHolderItemView != null) {
             XC_MethodHook hideAtmosphere = new XC_MethodHook() {
                 @Override
@@ -237,5 +271,8 @@ public class CommentAd implements IHook {
                 XposedBridge.hookMethod(atmosphereHolderBindMethod, hideAtmosphere);
             }
         }
+
+        // Layer 5: Strip atmosphere_voting_config from OneRN / React Native comment API responses (all modes: text/blob/gzip/incremental)
+        RnResponseSanitizer.ensureHooked();
     }
 }

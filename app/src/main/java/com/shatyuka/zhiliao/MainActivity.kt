@@ -1041,6 +1041,10 @@ class MainActivity : ComponentActivity() {
             HookOption("switch_hot_vote_card", R.string.hide_hot_vote_card, R.string.hide_hot_vote_card_summary, true),
             HookOption("switch_mine_promo_widgets", R.string.hide_mine_promo_widgets, R.string.hide_mine_promo_widgets_summary, true),
             HookOption("switch_comment_atmosphere", R.string.hide_comment_atmosphere, R.string.hide_comment_atmosphere_summary, true),
+            HookOption("switch_search_ai", R.string.hide_search_ai, R.string.hide_search_ai_summary, true),
+            HookOption("switch_search_voice", R.string.hide_search_voice, R.string.hide_search_voice_summary, true),
+            HookOption("switch_search_pendant", R.string.hide_search_pendant, R.string.hide_search_pendant_summary, true),
+            HookOption("switch_block_app_update", R.string.block_app_update, R.string.block_app_update_summary, true),
             HookOption("switch_push_guide_dialog", R.string.hide_push_guide_dialog, R.string.hide_push_guide_dialog_summary, true),
             HookOption(
                 "switch_zhiplus_softad",

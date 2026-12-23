@@ -34,7 +34,7 @@
 - **加固 `CustomFilter` 空指针防护**：为模板卡片与列表过滤补齐完整空值与下标边界检查。
 
 ### 2. 知乎 11.19.0 (41910) 深度界面净化（全部独立开关可控）
-设置页顶部独立新增 **「定制净化」** 分组，涵盖 14 项独立开关（前 13 项默认开启，第 14 项为实验性功能默认关闭，开启前弹窗说明与免责确认，Root 用户可随时按需单独启停）：
+设置页顶部独立新增 **「定制净化」** 分组，涵盖 18 项独立开关（前 17 项默认开启，第 18 项为实验性功能默认关闭，开启前弹窗说明与免责确认，Root 用户可随时按需单独启停）：
 - **移除「左右滑动切换回答」**：彻底删除左右滑动切换回答功能及对应设置项，避免误触翻页。
 - **移除下一个回答按钮**（`switch_nextanswer`）：全面拦截知乎 11.x 全系回答页悬浮「下一个回答」按钮。
 - **隐藏关注页「发现好友」**（`switch_follow_discover_friend`）：屏蔽关注页顶部「发现好友」模块，保留「精选 / 最新 / 想法」。
@@ -47,7 +47,11 @@
 - **隐藏热榜顶部话题与专栏栏**（`switch_hot_top_clutter`）：一键移除热榜顶部 `#话题` 热门话题条、旧版四图标快捷栏（知乎日报 / 每周必看 / 活动广场）及「辟谣专区」（`BillboardLanternList` / `HotHeadLineHolder`），首屏直出纯热榜。
 - **隐藏热榜 PK 投票卡片**（`switch_hot_vote_card`）：清空热榜条目内嵌的观点投票 / PK 卡片（`RankFeedContent.voteArea`，如「你觉得……好看吗？好看 / 不好看」），触发原生无投票折叠布局，零留白无闪退。
 - **隐藏「我的」页推广服务卡**（`switch_mine_promo_widgets`）：隐藏横向服务区中的「知乎社交星系」「圈子广场」，完整保留「最近浏览」「我的书架」（会员卡「开通盐选会员」「开通知识会员」归属原有「隐藏会员卡片」`switch_vipbanner` 独立控制）。
-- **隐藏评论区氛围满意度问卷**（`switch_comment_atmosphere`）：从 `AtmosphereUIHelper` 插入源头、`setAtmosphereConfig` 写入点、`getAtmosphereConfig` 及 `AtmosphereHolder` 实际绑定方法四层拦截，彻底屏蔽一级评论与二级评论回复页中的「你对该内容下的评论氛围是否满意？」调查卡片。
+- **隐藏评论区氛围满意度问卷**（`switch_comment_atmosphere`）：同时覆盖 OneRN（`OneRNCommentFragment`）与原生评论区（`CommentListFragment`），从 React Native 网络响应层（源头清洗 `atmosphere_voting_config`）与原生 `AtmosphereUIHelper` / `AtmosphereHolder` 多层拦截，彻底屏蔽一级评论与二级评论回复页中的「你对该内容下的评论氛围是否满意？」调查卡片。
+- **隐藏搜索页「AI 搜索」开关**（`switch_search_ai`）：隐藏搜索框内的「AI 搜索」开关并启用知乎原生紧凑单行搜索栏，无双行留白、浅色与深色模式均保持一致。
+- **隐藏搜索页「按住提问」按钮**（`switch_search_voice`）：移除搜索页底部悬浮的「按住提问」语音按钮，以及搜索结果页底部悬浮的「继续提问或按住说话」语音追问条。
+- **隐藏搜索结果页活动浮标**（`switch_search_pendant`）：从搜索接口响应源头剥离活动挂件字段，并辅以视图层兜底，移除搜索结果页右下角「点击抽卡」等悬浮活动挂件。
+- **屏蔽知乎版本更新与内测弹窗**（`switch_block_app_update`）：拦截首页冷启自动弹出的版本更新、内测 / 众测提示弹窗及后台静默下载 APK，同时完整保留知乎设置页内手动点击「检查更新」的入口。
 - **屏蔽通知权限引导弹窗**（`switch_push_guide_dialog`）：拦截 `PushGuideDialogInterfaceImpl` 与 `FeedGuideOpenPushDialog`（安全回调 `onDialogDismiss` 避免阻塞弹窗队列），屏蔽消息页「开启私信通知」等催开推送弹窗。
 - **屏蔽知+ 商业软文（实验）**（`switch_zhiplus_softad`，Root 模式默认关闭、点击开启前弹出说明与免责确认）：通过检测推荐流卡片下发的商业竞价与监播凭证（`Card.extra.promotion`、`ApiTemplateRoot.promotionExtra` / `brandPromotionExtra`、`TemplateRoot` / `RankFeed` 推广扩展，含竞价参数与知+ 回调），精准拦截伪装成普通「文章 / 回答」的知+ 商业软广，不误伤未投流的正常专栏文章。**实验免责提示**：仅对通过知乎商业系统投放的软文生效，未投流自然软广无法识别，且随服务端字段演变可能存在漏拦或极小概率误判，由用户知情自主开启。
 
@@ -105,7 +109,7 @@ cd Zhiliao
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.10.apk \
+  -m Zhiliao_26.12.15-custom.11.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

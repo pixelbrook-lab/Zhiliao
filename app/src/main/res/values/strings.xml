@@ -144,7 +144,15 @@
     <string name="hide_mine_promo_widgets">隐藏「我的」页推广服务卡</string>
     <string name="hide_mine_promo_widgets_summary">隐藏「知乎社交星系」「圈子广场」，保留「最近浏览」「我的书架」</string>
     <string name="hide_comment_atmosphere">隐藏评论区氛围满意度问卷</string>
-    <string name="hide_comment_atmosphere_summary">屏蔽评论区的「你对该内容下的评论氛围是否满意」调查卡片</string>
+    <string name="hide_comment_atmosphere_summary">同时屏蔽 OneRN 与原生评论区的「你对该内容下的评论氛围是否满意」调查卡片</string>
+    <string name="hide_search_ai">隐藏搜索页「AI 搜索」开关</string>
+    <string name="hide_search_ai_summary">隐藏搜索框内的「AI 搜索」开关并启用紧凑单行搜索栏</string>
+    <string name="hide_search_voice">隐藏搜索页「按住提问」按钮</string>
+    <string name="hide_search_voice_summary">移除搜索页底部悬浮的「按住提问」语音按钮及搜索结果页悬浮语音追问条</string>
+    <string name="hide_search_pendant">隐藏搜索结果页活动浮标</string>
+    <string name="hide_search_pendant_summary">移除搜索结果页右下角「点击抽卡」等活动悬浮挂件</string>
+    <string name="block_app_update">屏蔽知乎版本更新与内测弹窗</string>
+    <string name="block_app_update_summary">拦截首页自动弹出的版本更新、内测/众测弹窗与后台静默下载 APK，保留设置页手动检查更新</string>
     <string name="hide_push_guide_dialog">屏蔽通知权限引导弹窗</string>
     <string name="hide_push_guide_dialog_summary">拦截消息页「开启私信通知」等催开推送权限弹窗</string>
     <string name="hide_zhiplus_softad">屏蔽知+ 商业软文（实验）</string>

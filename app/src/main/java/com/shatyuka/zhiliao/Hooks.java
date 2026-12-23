@@ -7,6 +7,7 @@ import java.util.List;
 
 import com.shatyuka.zhiliao.hooks.AnswerAd;
 import com.shatyuka.zhiliao.hooks.AnswerListAd;
+import com.shatyuka.zhiliao.hooks.AppUpdateBlock;
 import com.shatyuka.zhiliao.hooks.Article;
 import com.shatyuka.zhiliao.hooks.AutoRefresh;
 import com.shatyuka.zhiliao.hooks.CashEntry;
@@ -31,6 +32,7 @@ import com.shatyuka.zhiliao.hooks.NextAnswer;
 import com.shatyuka.zhiliao.hooks.FullScreen;
 import com.shatyuka.zhiliao.hooks.RedDot;
 import com.shatyuka.zhiliao.hooks.SearchAd;
+import com.shatyuka.zhiliao.hooks.SearchPurify;
 import com.shatyuka.zhiliao.hooks.ShareAd;
 import com.shatyuka.zhiliao.hooks.StatusBar;
 import com.shatyuka.zhiliao.hooks.Tag;
@@ -78,6 +80,8 @@ public class Hooks {
             new TopAudioButton(),
             new FullScreen(),
             new AutoRefresh(),
+            new SearchPurify(),
+            new AppUpdateBlock(),
     };
 
     public static void init(final ClassLoader classLoader) {

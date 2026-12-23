@@ -1,18 +1,18 @@
 {
     "schemaVersion": 1,
-    "versionCode": 2026121510,
-    "versionName": "26.12.15-custom.10",
-    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
+    "versionCode": 2026121511,
+    "versionName": "26.12.15-custom.11",
+    "url": "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk",
     "urls": [
-        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
-        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
-        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
-        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
-        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
-        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk",
-        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.10/Zhiliao_26.12.15-custom.10.apk"
+        "https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk",
+        "https://ghfast.top/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk",
+        "https://gh-proxy.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk",
+        "https://ghproxy.net/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk",
+        "https://gh.llkk.cc/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk",
+        "https://ghp.keleyaa.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk",
+        "https://gh.monlor.com/https://github.com/pixelbrook-lab/Zhiliao/releases/download/v26.12.15-custom.11/Zhiliao_26.12.15-custom.11.apk"
     ],
-    "sha256": "db1cfcd6f42ae80889e8174ac24f2396d49827122878b6dcdfeb2402f0399e6b",
-    "changelog": "## 知了 26.12.15-custom.10\n\n适配知乎国内版 11.19.0（41910）。\n\n- 修复回答页过滤搜索词时的空指针。知乎将请求交给 WebView 自行加载时，知了会保留原有加载行为。\n- 修复分段读取可能截断正文或补入空字符的问题。超过 2 MiB 的回答页响应保留原文。\n- 保留首页底部悬浮推荐条的原有拦截范围，增加一条不含浏览内容的调试日志，便于确认首页加号气泡是否被拦截。\n\n使用官方知乎和独立模块的用户只需更新知了并重启知乎。免 Root 用户请在 GitHub Releases 下载对应的一体包。\n",
-    "publishedAt": "2026-12-18T11:44:46Z"
+    "sha256": "5f6c3f4c33d84ef22eda0e11ed319eed2627b2e945f26fad949d070743419407",
+    "changelog": "## 知了 26.12.15-custom.11\n\n适配知乎国内版 11.19.0（41910）。\n\n- 新增「隐藏搜索页「AI 搜索」开关」：移除搜索框内 AI 搜索开关并启用知乎原生紧凑单行搜索栏，浅色与深色模式均无双行留白。\n- 新增「隐藏搜索页「按住提问」按钮」：移除搜索页底部悬浮的「按住提问」语音按钮，以及搜索结果页底部悬浮的「继续提问或按住说话」语音追问条。\n- 新增「隐藏搜索结果页活动浮标」：从搜索接口源头剥离活动挂件字段并辅以视图兜底，移除搜索结果页右下角「点击抽卡」等活动悬浮挂件。\n- 新增「屏蔽知乎版本更新与内测弹窗」：拦截首页自动弹出的版本更新、内测/众测提示弹窗及后台静默下载 APK，保留知乎设置页内手动点击「检查更新」。\n- 升级「隐藏评论区氛围满意度问卷」：新增 OneRN 全通道网络响应清洗（覆盖 blob / text / gzip 响应），彻底消除 OneRN 与原生评论区中的「你对该内容下的评论氛围是否满意？」问卷卡片。\n\n使用官方知乎和独立模块的用户只需更新知了并重启知乎。免 Root 用户请在 GitHub Releases 下载对应的一体包。\n",
+    "publishedAt": "2026-12-23T16:07:00Z"
 }

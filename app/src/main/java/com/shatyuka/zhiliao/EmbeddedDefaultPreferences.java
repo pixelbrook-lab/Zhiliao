@@ -47,6 +47,10 @@ public final class EmbeddedDefaultPreferences implements SharedPreferences {
         enabled.add("switch_hot_vote_card");
         enabled.add("switch_mine_promo_widgets");
         enabled.add("switch_comment_atmosphere");
+        enabled.add("switch_search_ai");
+        enabled.add("switch_search_voice");
+        enabled.add("switch_search_pendant");
+        enabled.add("switch_block_app_update");
         enabled.add("switch_push_guide_dialog");
         // Experimental Zhi+ commercial soft-ad filter (verified 0 false positives on 11.19.0; documented in README)
         enabled.add("switch_zhiplus_softad");
