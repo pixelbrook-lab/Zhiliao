@@ -15,17 +15,32 @@
 </p>
 
 <div align="center">
-  <h1>知了（改造版 Fork）</h1>
-  <p>基于 <a href="https://github.com/daxiaamu/Zhiliao">daxiaamu/Zhiliao</a>（延续自 <a href="https://github.com/shatyuka/Zhiliao">Shatyuka/Zhiliao</a>）深度定制与修复的知乎净化模块，同时提供 Root 模块与非 Root 免管理器内嵌一体包。</p>
+  <h1>知了·独立版</h1>
+  <p>基于 <a href="https://github.com/daxiaamu/Zhiliao">daxiaamu/Zhiliao</a> 和 <a href="https://github.com/shatyuka/Zhiliao">Shatyuka/Zhiliao</a> 维护的知乎净化模块，支持 Vector / LSPosed 和 LSPatch 内嵌模式。</p>
 </div>
 
 > 本项目仅用于学习、研究和改善个人阅读体验，与知乎无关。请遵守所在地法律法规及知乎服务协议。
 
 ---
 
-## 相比上游的核心改造
+## 独立包名与手动升级
 
-### 1. 底层稳定性与兼容性彻底修复
+从 `custom.12` 起，独立模块的 Android 包名为 `com.pixelbrook.zhiliao`。Vector、LSPosed 等按包名匹配仓库条目的管理器会把它与原包 `com.shatyuka.zhiliao` 分开识别。Java 源码命名空间和 Xposed 入口类名保持不变，方便合并上游代码。
+
+独立模块不申请联网和安装其他应用的权限。模块内没有更新检查、下载器或云端适配配置。「关于」中的适配列表来自安装包，项目主页由浏览器打开。升级时从[本仓库的发行页](https://github.com/pixelbrook-lab/Zhiliao/releases)手动下载同包名、同签名的新版 APK。
+
+- **从旧独立模块迁移**　先记下开关和自定义过滤规则，停用旧模块，再安装并启用「知了·独立版」。仅勾选知乎作用域，打开总开关并重新配置。确认生效后可卸载旧模块，保留旧模块时管理器仍可能对旧包提示更新。无需卸载官方知乎。
+- **已用内嵌一体包**　外层包名仍为 `com.zhihu.android`，同签名旧版可尝试覆盖升级。内嵌模块随一体包更换。应用商店对知乎本身的更新提示由商店管理。
+
+## 主要功能
+
+### 首页浮层广告
+
+「广告与启动」里的「移除信息流广告」同时控制首页图片浮层、第二屏浮层、透明视频和右下角广告挂件。知乎国内版 `11.19.0 (41910)` 的两条加载路径都在分发 `AdFeedFloat` 时清除首页素材，保留搜索字段和原有回调。已有缓存会在 `initData(String)` 处按接收类和广告位名称匹配，让知乎走无广告分支。此功能与底部悬浮推荐条、搜索页活动浮标分别控制。
+
+Android 16 模拟器上用本地构造的广告数据对比过 `custom.11` 和 `custom.12`。旧版四个首页广告入口均返回可展示，新版均返回不可展示，搜索入口保持原有结果。小米 17 Pro 搭配 Vector 2.2 和官方知乎 41910 冷启动时记录到首页浮层过滤日志，当次首页没有可见广告控件。具体活动素材、其他投放周期和其他知乎版本仍需单独验证。
+
+### 稳定性与兼容性
 - **修复回答页过滤异常**。知乎交给 WebView 自行加载的请求保持原样。过滤回答中的搜索词时按实际字节数读取，超过 2 MiB 的响应保留原文，避免截断或补入空字符。
 - **修复 `XposedBridge.hookAllMethods` 父类串台**：沿父类链 Hook 时新增签名去重、跳过继承静态方法及 `targetType.isInstance(param.thisObject)` 实例类型守卫，彻底根治误伤 `BaseObjectStdDeserializer.deserialize` 导致知乎 `11.19.0` 本地账号 `people` JSON 损坏、「我的」页报「似乎出了点问题...」以及冷启掉登录问题。
 - **修复 `FeedTopHotBanner` 反序列化流错位**：改为 `afterHookedMethod` 置空并增加 `TemplateHeaderHolder` 视图折叠兜底。
@@ -33,7 +48,7 @@
 - **保留 Hook 原始类名**：在 `proguard-rules.pro` 增补 `-keepnames class com.shatyuka.zhiliao.hooks.*`，防止 R8 混淆破坏 `CompatibilityRegistry` 开关映射。
 - **加固 `CustomFilter` 空指针防护**：为模板卡片与列表过滤补齐完整空值与下标边界检查。
 
-### 2. 知乎 11.19.0 (41910) 深度界面净化（全部独立开关可控）
+### 知乎 11.19.0 (41910) 界面净化
 设置页顶部独立新增 **「定制净化」** 分组，涵盖 18 项独立开关（前 17 项默认开启，第 18 项为实验性功能默认关闭，开启前弹窗说明与免责确认，Root 用户可随时按需单独启停）：
 - **移除「左右滑动切换回答」**：彻底删除左右滑动切换回答功能及对应设置项，避免误触翻页。
 - **移除下一个回答按钮**（`switch_nextanswer`）：全面拦截知乎 11.x 全系回答页悬浮「下一个回答」按钮。
@@ -55,7 +70,7 @@
 - **屏蔽通知权限引导弹窗**（`switch_push_guide_dialog`）：拦截 `PushGuideDialogInterfaceImpl` 与 `FeedGuideOpenPushDialog`（安全回调 `onDialogDismiss` 避免阻塞弹窗队列），屏蔽消息页「开启私信通知」等催开推送弹窗。
 - **屏蔽知+ 商业软文（实验）**（`switch_zhiplus_softad`，Root 模式默认关闭、点击开启前弹出说明与免责确认）：通过检测推荐流卡片下发的商业竞价与监播凭证（`Card.extra.promotion`、`ApiTemplateRoot.promotionExtra` / `brandPromotionExtra`、`TemplateRoot` / `RankFeed` 推广扩展，含竞价参数与知+ 回调），精准拦截伪装成普通「文章 / 回答」的知+ 商业软广，不误伤未投流的正常专栏文章。**实验免责提示**：仅对通过知乎商业系统投放的软文生效，未投流自然软广无法识别，且随服务端字段演变可能存在漏拦或极小概率误判，由用户知情自主开启。
 
-### 3. 非 Root 免管理器内嵌模式开箱预设
+### 非 Root 内嵌模式预设
 - 模块自动识别 JingMatrix LSPatch 1.2（API 102）无管理器嵌入式运行态（`EmbeddedDefaultPreferences`）：当外部管理器未写入配置时，自动启用全套去广告、界面净化、弹窗拦截与实验性知+ 商业软文过滤预设（不误伤视频/文章/想法等常规内容；安装使用免 Root 一体包即视为已知悉实验性知+ 过滤边界与免责说明），实现非 Root 手机单包安装、开箱即用；若通过管理器显式写入设置，则始终以用户配置为准。
 
 ---
@@ -76,14 +91,14 @@
 
 ### 方式一：Root / Vector / LSPosed 用户
 1. 从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载 `Zhihu_11.19.0_41910_official.apk`（如手机已有对应官方版可跳过）与 `Zhiliao_<版本>.apk`。
-2. 在 Vector / LSPosed（需支持 libxposed API 102）中启用「知了」，作用域仅勾选知乎 `com.zhihu.android`。
+2. 在 Vector / LSPosed（需支持 libxposed API 102）中启用「知了·独立版」，作用域仅勾选知乎 `com.zhihu.android`。
 3. 如通过 ADB 安装模块或知乎，**建议附加 `--no-incremental`** 以避免部分 ROM 增量挂载（`incfs`）导致框架跳过注入。
-4. 打开「知了」开启总开关与所需选项，强停并重启知乎即可生效。
+4. 打开「知了·独立版」开启总开关与所需选项，强停并重启知乎即可生效。
 
 ### 方式二：非 Root 免管理器一体包
 1. 需要 Android 9 或以上、支持 `arm64-v8a` 的设备。若已装官方知乎，两者签名不同，无法直接覆盖。切换前请备份草稿等本地数据并确认能重新登录，卸载会清除原应用数据。
 2. 从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载文件名以 `_lspatch.apk` 结尾的一体包。已装本项目同签名旧版一体包的用户可以直接尝试覆盖安装。
-3. 一体包内置知了和预设，无需另装管理器或模块。后续升级请下载新版一体包，独立模块的应用内更新不会替换内嵌模块。
+3. 一体包内置知了和预设，无需另装管理器或模块。后续升级请手动下载新版一体包。
 
 ---
 
@@ -103,13 +118,16 @@
 git clone --recurse-submodules https://github.com/pixelbrook-lab/Zhiliao.git
 cd Zhiliao
 ./gradlew testDebugUnitTest assembleRelease
+python3 scripts/verify_module.py app/build/outputs/apk/release/Zhiliao_*.apk --aapt2 /path/to/build-tools/aapt2
 ```
+
+构建检查会读取 APK 的包名、合并后的权限、作用域和内置适配表。用 `ZHILIAO_TEST_JAR` 指向本地的 `Zhihu-domestic 41910.jar` 可以运行对应版本的兼容性测试。未提供该文件时，依赖它的测试会跳过。
 
 ### 使用 JingMatrix LSPatch v1.2（API 102，需 JDK 21）制作免 Root 一体包
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.11.apk \
+  -m Zhiliao_26.12.15-custom.12.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/

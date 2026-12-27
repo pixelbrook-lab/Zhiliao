@@ -103,8 +103,6 @@ public class CompatibilityRegistryTest {
             CompatibilityRegistry.initialize(input, 40530, "play");
         }
         assertEquals("play-11.5.0-40530", CompatibilityRegistry.getActiveProfileId());
-        assertEquals("https://pan.quark.cn/s/4f43a6eab295",
-                CompatibilityRegistry.getCompatibilityUrl());
     }
 
     @Test
@@ -118,26 +116,24 @@ public class CompatibilityRegistryTest {
     }
 
     @Test
-    public void cloudReloadUpdatesPlayVersionShownInAbout() throws Exception {
+    public void catalogReloadReplacesVersionsShownInAbout() throws Exception {
         initialize(29522);
         assertEquals("10.95.0", CompatibilityRegistry.getAdaptedVersions().get(1).versionName);
 
-        String remote = "{\"schemaVersion\":1,\"revision\":2026080803,"
+        String nextCatalog = "{\"schemaVersion\":1,\"revision\":2026080803,"
                 + "\"targetPackage\":\"com.zhihu.android\","
-                + "\"compatibilityUrl\":\"https://example.com/zhihu\","
                 + "\"defaults\":{\"symbols\":{}},\"profiles\":[{"
                 + "\"id\":\"play-10.96.0-30000\",\"channel\":\"play\","
                 + "\"displayName\":\"Google Play \u7248\",\"versionName\":\"10.96.0\","
                 + "\"minVersionCode\":30000,\"maxVersionCode\":30000,"
                 + "\"status\":\"adapted\",\"symbols\":{}}]}";
-        InputStream input = new java.io.ByteArrayInputStream(remote.getBytes(StandardCharsets.UTF_8));
+        InputStream input = new java.io.ByteArrayInputStream(nextCatalog.getBytes(StandardCharsets.UTF_8));
         CompatibilityRegistry.initialize(input, 30000);
 
         assertEquals("play-10.96.0-30000", CompatibilityRegistry.getActiveProfileId());
         assertEquals(1, CompatibilityRegistry.getAdaptedVersions().size());
         assertEquals("10.96.0", CompatibilityRegistry.getAdaptedVersions().get(0).versionName);
         assertEquals("play", CompatibilityRegistry.getAdaptedVersions().get(0).channel);
-        assertEquals("https://example.com/zhihu", CompatibilityRegistry.getCompatibilityUrl());
     }
 
     @Test

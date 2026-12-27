@@ -4,16 +4,12 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,21 +22,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.darkColorScheme
@@ -52,9 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -63,68 +53,49 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
-import com.shatyuka.zhiliao.update.UpdateInfo
-import com.shatyuka.zhiliao.update.UpdateManager
-import com.shatyuka.zhiliao.ui.SimpleMarkdownText
-import java.io.File
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import com.pixelbrook.zhiliao.Launcher
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
 
 class MainActivity : ComponentActivity() {
     private lateinit var preferences: SharedPreferences
-    private val updateManager by lazy { UpdateManager.get(this) }
 
     private var launcherEnabled by mutableStateOf(true)
     private var hookValues by mutableStateOf<Map<String, Boolean>>(emptyMap())
     private var textValues by mutableStateOf<Map<String, String>>(emptyMap())
-    private var checking by mutableStateOf(false)
-    private var availableUpdate by mutableStateOf<UpdateInfo?>(null)
-    private var updateSkipped by mutableStateOf(false)
-    private var showUpdateDialog by mutableStateOf(false)
     private var showCompatibilityDialog by mutableStateOf(false)
-    private var showCompatibilityReloadDialog by mutableStateOf(false)
     private var pendingConfirmOption by mutableStateOf<HookOption?>(null)
-    private var compatibilityReloadNeeded by mutableStateOf(false)
-    private var compatibilityReloading by mutableStateOf(false)
-    private var compatibilityEntries by mutableStateOf<List<CompatibilityRegistry.CatalogEntry>>(emptyList())
-    private var compatibilityUrl by mutableStateOf("")
-    private var remoteCompatibilityRevision by mutableStateOf<Long?>(null)
-    private var errorMessage by mutableStateOf<String?>(null)
-    private var downloadProgress by mutableIntStateOf(NOT_DOWNLOADING)
-    private var pendingInstallApk: File? = null
-    private var waitingForInstallPermission = false
     private val scopeRefresh = Runnable { ModulePreferences.refreshScope() }
+    private val onPreferencesBound: (SharedPreferences) -> Unit = { remote ->
+        runOnUiThread {
+            if (!isDestroyed) {
+                preferences = remote
+                reloadHookValues()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preferences = getSharedPreferences(PREFS, MODE_PRIVATE)
-        loadCompatibilityConfig(preferences, notifyRemoteUpdate = false)
+        CompatibilityRegistry.initialize(resources, -1, "")
         enableEdgeToEdge()
         launcherEnabled = isLauncherEnabled()
         reloadHookValues()
-        ModulePreferences.connect(this) { remote ->
-            runOnUiThread {
-                preferences = remote
-                loadCompatibilityConfig(remote, notifyRemoteUpdate = true)
-                reloadHookValues()
-            }
-        }
-        savedInstanceState?.getString(STATE_PENDING_APK)?.let { pendingInstallApk = File(it) }
+        ModulePreferences.connect(this, onPreferencesBound)
         setContent { ZhiliaoApp() }
-        checkCompatibilityConfig()
-        checkForUpdates(manual = false)
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        pendingInstallApk?.let { outState.putString(STATE_PENDING_APK, it.absolutePath) }
+    override fun onDestroy() {
+        ModulePreferences.disconnect(onPreferencesBound)
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -132,11 +103,6 @@ class MainActivity : ComponentActivity() {
         ModulePreferences.refreshScope()
         window.decorView.removeCallbacks(scopeRefresh)
         window.decorView.postDelayed(scopeRefresh, SCOPE_RECHECK_DELAY_MS)
-        if (waitingForInstallPermission && canInstallPackages()) {
-            waitingForInstallPermission = false
-            pendingInstallApk?.let(::launchInstaller)
-            pendingInstallApk = null
-        }
     }
 
     override fun onPause() {
@@ -169,13 +135,6 @@ class MainActivity : ComponentActivity() {
                 onSurfaceVariant = onSurfaceVariant,
             )
         }
-        val listState = rememberLazyListState()
-        val updateCardIndex = 13 + HOOK_GROUPS.size * 2
-        LaunchedEffect(downloadProgress != NOT_DOWNLOADING) {
-            if (downloadProgress != NOT_DOWNLOADING) {
-                listState.animateScrollToItem(updateCardIndex)
-            }
-        }
         MaterialTheme(colorScheme = scheme) {
             Scaffold(
                 containerColor = background,
@@ -195,7 +154,6 @@ class MainActivity : ComponentActivity() {
                 },
             ) { insets ->
                 LazyColumn(
-                    state = listState,
                     modifier = Modifier.fillMaxSize().padding(insets),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -227,16 +185,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    item { SectionTitle(stringResource(R.string.update_and_about)) }
-                    item { UpdateCard() }
+                    item { SectionTitle(stringResource(R.string.about)) }
                     item { AboutCard() }
                     item { Spacer(Modifier.height(12.dp)) }
                 }
             }
 
-            availableUpdate?.takeIf { showUpdateDialog }?.let { UpdateDialog(it) }
             if (showCompatibilityDialog) CompatibilityDialog()
-            if (showCompatibilityReloadDialog) CompatibilityReloadDialog()
             pendingConfirmOption?.let { option ->
                 AlertDialog(
                     onDismissRequest = { pendingConfirmOption = null },
@@ -261,18 +216,6 @@ class MainActivity : ComponentActivity() {
                     dismissButton = {
                         TextButton(onClick = { pendingConfirmOption = null }) {
                             Text(stringResource(android.R.string.cancel))
-                        }
-                    },
-                )
-            }
-            errorMessage?.let { message ->
-                AlertDialog(
-                    onDismissRequest = { errorMessage = null },
-                    title = { Text(stringResource(R.string.operation_failed)) },
-                    text = { Text(message) },
-                    confirmButton = {
-                        TextButton(onClick = { errorMessage = null }) {
-                            Text(stringResource(android.R.string.ok))
                         }
                     },
                 )
@@ -394,62 +337,9 @@ class MainActivity : ComponentActivity() {
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    remoteCompatibilityRevision?.let { revision ->
-                        Text(
-                            stringResource(R.string.cloud_config_version_format, revision),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (compatibilityReloadNeeded) {
-                    TextButton(
-                        onClick = { showCompatibilityReloadDialog = true },
-                        enabled = !compatibilityReloading,
-                    ) {
-                        if (compatibilityReloading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                            )
-                            Spacer(Modifier.size(6.dp))
-                        }
-                        Text(
-                            stringResource(
-                                if (compatibilityReloading) {
-                                    R.string.cloud_config_reloading
-                                } else {
-                                    R.string.cloud_config_reload
-                                },
-                            ),
-                        )
-                    }
                 }
             }
         }
-    }
-
-    @Composable
-    private fun CompatibilityReloadDialog() {
-        AlertDialog(
-            onDismissRequest = { showCompatibilityReloadDialog = false },
-            icon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
-            title = { Text(stringResource(R.string.cloud_config_reload_title)) },
-            text = { Text(stringResource(R.string.cloud_config_reload_message)) },
-            confirmButton = {
-                Button(onClick = {
-                    showCompatibilityReloadDialog = false
-                    checkCompatibilityConfig(restartZhihuOnSuccess = true)
-                }) {
-                    Text(stringResource(R.string.cloud_config_reload_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCompatibilityReloadDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
-        )
     }
 
     @Composable
@@ -539,17 +429,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun setHookValue(key: String, value: Boolean) {
-        preferences.edit().putBoolean(key, value).apply()
+        preferences.edit { putBoolean(key, value) }
         hookValues = hookValues + (key to value)
     }
 
     private fun setTextValue(key: String, value: String) {
-        preferences.edit().putString(key, value).apply()
+        preferences.edit { putString(key, value) }
         textValues = textValues + (key to value)
     }
 
     private fun requestOneTimeClean() {
-        preferences.edit().putBoolean(KEY_CLEAN_ONCE, true).apply()
+        preferences.edit { putBoolean(KEY_CLEAN_ONCE, true) }
         Toast.makeText(this, R.string.clean_requested, Toast.LENGTH_LONG).show()
     }
 
@@ -560,69 +450,6 @@ class MainActivity : ComponentActivity() {
             true
         } catch (_: PatternSyntaxException) {
             false
-        }
-    }
-
-    @Composable
-    private fun UpdateCard() {
-        val info = availableUpdate
-        SettingsCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Icon(
-                    imageVector = if (info == null) Icons.Outlined.Refresh else Icons.Outlined.Download,
-                    contentDescription = null,
-                    tint = if (info != null && !updateSkipped) colorResource(R.color.module_update) else MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp),
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            info == null -> stringResource(R.string.check_for_updates)
-                            updateSkipped -> stringResource(R.string.update_skipped, info.versionName)
-                            else -> stringResource(R.string.update_found, info.versionName)
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = if (info != null && !updateSkipped) colorResource(R.color.module_update) else MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        stringResource(R.string.update_security_summary),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Box(
-                    modifier = Modifier.size(width = 64.dp, height = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (checking) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    } else {
-                        TextButton(
-                            onClick = { checkForUpdates(manual = true) },
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            Text(stringResource(R.string.check_now))
-                        }
-                    }
-                }
-            }
-            if (downloadProgress != NOT_DOWNLOADING) {
-                if (downloadProgress < 0) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                } else {
-                    LinearProgressIndicator(
-                        progress = { downloadProgress / 100f },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
         }
     }
 
@@ -648,24 +475,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
             HorizontalDivider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { openUrl(ORIGINAL_AUTHOR_DONATE_URL) }
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(R.drawable.ic_monetization), contentDescription = null, modifier = Modifier.size(24.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(stringResource(R.string.original_author), fontWeight = FontWeight.Medium)
-                    Text(stringResource(R.string.donate_original_author_summary), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Icon(
-                    Icons.AutoMirrored.Outlined.OpenInNew,
-                    contentDescription = stringResource(R.string.open_link),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            Text(
+                stringResource(R.string.module_credits),
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             HorizontalDivider()
             Row(
                 modifier = Modifier
@@ -685,7 +500,7 @@ class MainActivity : ComponentActivity() {
                     fontWeight = FontWeight.Medium,
                 )
                 Icon(
-                    painterResource(R.drawable.ic_cicada_outline),
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                 )
@@ -700,8 +515,11 @@ class MainActivity : ComponentActivity() {
             icon = { Icon(painterResource(R.drawable.ic_cicada_outline), contentDescription = null) },
             title = { Text(stringResource(R.string.compatibility_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    compatibilityEntries.groupBy { it.displayName }.forEach { (displayName, entries) ->
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CompatibilityRegistry.getAdaptedVersions().groupBy { it.displayName }.forEach { (displayName, entries) ->
                         val versions = entries.distinctBy { it.versionName to it.minVersionCode }
                             .joinToString("、") { entry ->
                                 val codes = if (entry.minVersionCode == entry.maxVersionCode) {
@@ -716,227 +534,12 @@ class MainActivity : ComponentActivity() {
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    showCompatibilityDialog = false
-                    openUrl(compatibilityUrl)
-                }, enabled = compatibilityUrl.isNotEmpty()) {
-                    Text(stringResource(R.string.open_compatible_versions))
-                }
-            },
-            dismissButton = {
                 TextButton(onClick = { showCompatibilityDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
+                    Text(stringResource(android.R.string.ok))
                 }
             },
         )
     }
-
-    @Composable
-    private fun UpdateDialog(info: UpdateInfo) {
-        AlertDialog(
-            onDismissRequest = { showUpdateDialog = false },
-            icon = { Icon(painterResource(R.drawable.ic_cicada_outline), contentDescription = null) },
-            title = { Text(stringResource(R.string.update_dialog_title)) },
-            text = {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        Text(
-                            buildString {
-                                append(getString(R.string.new_version_format, info.versionName))
-                                if (info.publishedAt.isNotEmpty()) {
-                                    append('\n').append(
-                                        getString(R.string.published_at_format, info.publishedAt),
-                                    )
-                                }
-                            },
-                        )
-                    }
-                    item {
-                        SimpleMarkdownText(markdown = info.changelog)
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    showUpdateDialog = false
-                    downloadUpdate(info)
-                }) { Text(stringResource(R.string.download_and_install)) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        preferences.edit().putLong(KEY_SKIPPED_VERSION, info.versionCode).apply()
-                        updateSkipped = true
-                        showUpdateDialog = false
-                    }) { Text(stringResource(R.string.skip_this_version)) }
-                    TextButton(onClick = { showUpdateDialog = false }) {
-                        Text(stringResource(R.string.ignore_update))
-                    }
-                }
-            },
-        )
-    }
-
-    private fun checkForUpdates(manual: Boolean) {
-        if (checking) return
-        checking = true
-        updateManager.check(manual) { info, error ->
-            checking = false
-            if (error != null) {
-                if (manual) errorMessage = getString(R.string.check_update_failed, error.message ?: error.toString())
-                return@check
-            }
-            if (info == null || info.versionCode <= currentVersionCode()) {
-                availableUpdate = null
-                if (manual) Toast.makeText(this, R.string.already_latest, Toast.LENGTH_SHORT).show()
-                return@check
-            }
-            availableUpdate = info
-            updateSkipped = preferences.getLong(KEY_SKIPPED_VERSION, -1) == info.versionCode
-            if (manual || (!updateSkipped && updateManager.claimAutomaticPrompt(info.versionCode))) {
-                showUpdateDialog = true
-            }
-        }
-    }
-
-    /** Also call this after a future compatibility-config download is installed. */
-    private fun loadCompatibilityConfig(source: SharedPreferences, notifyRemoteUpdate: Boolean) {
-        CompatibilityRegistry.initialize(resources, source, -1)
-        compatibilityEntries = CompatibilityRegistry.getAdaptedVersions()
-        compatibilityUrl = CompatibilityRegistry.getCompatibilityUrl()
-        val revision = CompatibilityRegistry.getRevision()
-        remoteCompatibilityRevision = revision.takeIf {
-            CompatibilityRegistry.isRemoteConfigActive()
-        }
-        compatibilityReloadNeeded =
-            source.getLong(KEY_PENDING_COMPATIBILITY_RESTART_REVISION, 0) > 0
-        val lastNotified = source.getLong(KEY_NOTIFIED_COMPATIBILITY_REVISION, 0)
-        if (notifyRemoteUpdate && CompatibilityRegistry.isRemoteConfigActive()
-            && revision > lastNotified
-        ) {
-            source.edit().putLong(KEY_NOTIFIED_COMPATIBILITY_REVISION, revision).apply()
-            Toast.makeText(this, R.string.compatibility_config_updated, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    /** Single completion path for the future cloud downloader: verify, persist, load, then notify. */
-    private fun applyDownloadedCompatibilityConfig(
-        json: String,
-        expectedSha256: String,
-        notifyRemoteUpdate: Boolean = true,
-    ): Boolean {
-        val previousRevision = CompatibilityRegistry.getRevision()
-        if (!CompatibilityRegistry.installRemoteConfig(preferences, json, expectedSha256)) return false
-        loadCompatibilityConfig(
-            preferences,
-            notifyRemoteUpdate = notifyRemoteUpdate &&
-                CompatibilityRegistry.getRevision() > previousRevision,
-        )
-        return true
-    }
-
-    private fun checkCompatibilityConfig(restartZhihuOnSuccess: Boolean = false) {
-        if (restartZhihuOnSuccess) compatibilityReloading = true
-        val previousRevision = CompatibilityRegistry.getRevision()
-        updateManager.checkCompatibilityConfig { json, sha256, error ->
-            val loaded = error == null && json != null && sha256 != null &&
-                applyDownloadedCompatibilityConfig(
-                    json,
-                    sha256,
-                    notifyRemoteUpdate = !restartZhihuOnSuccess,
-                )
-            val revisionChanged = loaded &&
-                CompatibilityRegistry.getRevision() > previousRevision
-            compatibilityReloading = false
-            val builtInIsNewer = !loaded && error == null &&
-                CompatibilityRegistry.getLastInstallError()
-                    .contains("older than built-in", ignoreCase = true)
-            if (loaded && restartZhihuOnSuccess) {
-                preferences.edit()
-                    .remove(KEY_PENDING_COMPATIBILITY_RESTART_REVISION)
-                    .apply()
-                compatibilityReloadNeeded = false
-                restartZhihu()
-            } else {
-                if (revisionChanged) {
-                    preferences.edit().putLong(
-                        KEY_PENDING_COMPATIBILITY_RESTART_REVISION,
-                        CompatibilityRegistry.getRevision(),
-                    ).apply()
-                }
-                compatibilityReloadNeeded = (!loaded && !builtInIsNewer) ||
-                    preferences.getLong(KEY_PENDING_COMPATIBILITY_RESTART_REVISION, 0) > 0
-                if (!loaded && restartZhihuOnSuccess) {
-                    if (builtInIsNewer) {
-                        Toast.makeText(this, R.string.already_latest, Toast.LENGTH_SHORT).show()
-                    } else {
-                        val installError = CompatibilityRegistry.getLastInstallError()
-                        val detail = error?.message ?: installError.takeIf { it.isNotBlank() }
-                            ?: getString(R.string.cloud_config_invalid)
-                        errorMessage = getString(R.string.cloud_config_reload_failed, detail)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun restartZhihu() {
-        sendBroadcast(Intent(Helper.ACTION_RESTART_ZHIHU).setPackage(Helper.hookPackage))
-        window.decorView.postDelayed({
-            packageManager.getLaunchIntentForPackage(Helper.hookPackage)?.let { launchIntent ->
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(launchIntent)
-            }
-        }, ZHIHU_RESTART_FALLBACK_DELAY_MS)
-    }
-
-    private fun downloadUpdate(info: UpdateInfo) {
-        downloadProgress = -1
-        updateManager.download(info, object : UpdateManager.DownloadCallback {
-            override fun onProgress(percent: Int) { downloadProgress = percent }
-
-            override fun onComplete(apk: File?, error: Throwable?) {
-                downloadProgress = NOT_DOWNLOADING
-                if (error != null) {
-                    errorMessage = getString(R.string.download_failed, error.message ?: error.toString())
-                } else if (apk != null) {
-                    install(apk)
-                }
-            }
-        })
-    }
-
-    private fun install(apk: File) {
-        if (!apk.isFile) {
-            errorMessage = getString(R.string.verified_apk_missing)
-            return
-        }
-        if (!canInstallPackages()) {
-            pendingInstallApk = apk
-            waitingForInstallPermission = true
-            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-            Toast.makeText(this, R.string.allow_unknown_sources, Toast.LENGTH_LONG).show()
-            return
-        }
-        launchInstaller(apk)
-    }
-
-    private fun launchInstaller(apk: File) {
-        runCatching {
-            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
-            startActivity(Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            })
-        }.onFailure { errorMessage = getString(R.string.open_installer_failed, it.message ?: it.toString()) }
-    }
-
-    private fun canInstallPackages() = packageManager.canRequestPackageInstalls()
 
     private fun isLauncherEnabled(): Boolean =
         packageManager.getComponentEnabledSetting(launcherComponent()) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
@@ -950,22 +553,22 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, if (enabled) R.string.launcher_shown else R.string.launcher_hidden, Toast.LENGTH_SHORT).show()
     }
 
-    private fun launcherComponent() = ComponentName(this, "$packageName.Launcher")
-
-    private fun currentVersionCode(): Long = runCatching {
-        val info = packageManager.getPackageInfo(packageName, 0)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
-    }.getOrDefault(0)
+    private fun launcherComponent() = ComponentName(this, Launcher::class.java)
 
     private fun currentVersionName(): String = runCatching {
         packageManager.getPackageInfo(packageName, 0).versionName ?: getString(R.string.unknown)
     }.getOrDefault(getString(R.string.unknown))
 
-    private fun openUrl(url: String) = startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        } catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, url, Toast.LENGTH_LONG).show()
+        }
+    }
 
     companion object {
         private const val SCOPE_RECHECK_DELAY_MS = 750L
-        private const val ZHIHU_RESTART_FALLBACK_DELAY_MS = 1_000L
         private data class HookOption(
             val key: String,
             val title: Int,
@@ -989,14 +592,7 @@ class MainActivity : ComponentActivity() {
         private const val PREFS = "module_settings"
         private const val KEY_MASTER = "switch_mainswitch"
         private const val KEY_CLEAN_ONCE = "request_clean_once"
-        private const val KEY_SKIPPED_VERSION = "skipped_update_version"
-        private const val KEY_NOTIFIED_COMPATIBILITY_REVISION = "notified_compatibility_revision_v1"
-        private const val KEY_PENDING_COMPATIBILITY_RESTART_REVISION =
-            "pending_compatibility_restart_revision_v1"
-        private const val STATE_PENDING_APK = "pending_apk"
-        private const val NOT_DOWNLOADING = -2
         private const val GITHUB_URL = "https://github.com/pixelbrook-lab/Zhiliao"
-        private const val ORIGINAL_AUTHOR_DONATE_URL = "https://github.com/shatyuka/Zhiliao/wiki/Donate"
 
         private val AD_OPTIONS = listOf(
             HookOption("switch_launchad", R.string.remove_launch_ads, R.string.remove_launch_ads_summary, true),

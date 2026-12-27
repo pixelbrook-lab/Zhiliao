@@ -2,7 +2,6 @@ package com.shatyuka.zhiliao;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -52,10 +51,6 @@ public class Helper {
     public static boolean officialZhihu = true;
 
     public final static String hookPackage = "com.zhihu.android";
-    public final static String ACTION_RESTART_ZHIHU =
-            "com.shatyuka.zhiliao.action.RESTART_ZHIHU";
-    public final static String RESTART_PERMISSION =
-            "com.shatyuka.zhiliao.permission.RESTART_ZHIHU";
     private final static byte[] signature = new byte[]{(byte) 0xB6, (byte) 0xF9, (byte) 0x97, (byte) 0xE3, (byte) 0x82, 0x7B, (byte) 0xE1, 0x1A, (byte) 0xF2, (byte) 0xFA, 0x4A, 0x15, 0x3F, (byte) 0xEA, 0x3F, (byte) 0xE6, 0x27, 0x68, 0x66, 0x02};
 
     /** @noinspection RedundantSuppression*/
@@ -67,7 +62,7 @@ public class Helper {
         versionCode = packageInfo.versionCode;
         String channel = packageInfo.applicationInfo != null
                 && packageInfo.applicationInfo.splitSourceDirs != null ? "play" : "domestic";
-        CompatibilityRegistry.initialize(modRes, prefs, versionCode, channel);
+        CompatibilityRegistry.initialize(modRes, versionCode, channel);
     }
 
     static boolean init(ClassLoader classLoader) {
@@ -144,20 +139,6 @@ public class Helper {
 
     public static boolean getDarkMode() {
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    public static void doRestart(Context context) {
-        try {
-            PackageManager pm = context.getPackageManager();
-            Intent launchIntent = pm.getLaunchIntentForPackage(context.getPackageName());
-            if (launchIntent != null) {
-                Intent restartIntent = Intent.makeRestartActivityTask(launchIntent.getComponent());
-                restartIntent.setPackage(context.getPackageName());
-                context.startActivity(restartIntent);
-                System.exit(0);
-            }
-        } catch (Exception ignored) {
-        }
     }
 
     public static boolean deleteDirectory(File dirFile) {

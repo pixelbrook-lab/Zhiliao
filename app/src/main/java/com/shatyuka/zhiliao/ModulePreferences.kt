@@ -11,7 +11,7 @@ object ModulePreferences {
     private const val LOCAL_GROUP = "module_settings"
     private const val TARGET = "com.zhihu.android"
     private var registered = false
-    private var service: XposedService? = null
+    @Volatile private var service: XposedService? = null
     private var preferences: SharedPreferences? = null
     private val listeners = mutableSetOf<(SharedPreferences) -> Unit>()
 
@@ -22,20 +22,34 @@ object ModulePreferences {
         service?.let(::syncScope)
         if (registered) return
         registered = true
+        val application = context.applicationContext
         XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
             override fun onServiceBind(bound: XposedService) {
-                service = bound
                 val remote = bound.getRemotePreferences(GROUP)
-                preferences = remote
                 syncScope(bound)
-                migrateLocal(context.applicationContext, remote)
-                synchronized(this@ModulePreferences) { listeners.toList() }.forEach { it(remote) }
+                migrateLocal(application, remote)
+                val current = synchronized(this@ModulePreferences) {
+                    service = bound
+                    preferences = remote
+                    listeners.toList()
+                }
+                current.forEach { it(remote) }
             }
 
             override fun onServiceDied(dead: XposedService) {
-                if (service === dead) service = null
+                synchronized(this@ModulePreferences) {
+                    if (service === dead) {
+                        service = null
+                        preferences = null
+                    }
+                }
             }
         })
+    }
+
+    @Synchronized
+    fun disconnect(listener: (SharedPreferences) -> Unit) {
+        listeners.remove(listener)
     }
 
     fun refreshScope() {

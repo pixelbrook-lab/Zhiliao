@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CATALOG: update/compatibility-v1.json
+  CATALOG: app/src/main/assets/compatibility/compatibility-v1.json
   ZHIHU_PACKAGE: com.zhihu.android
   # Both the current domestic APK and Google Play base APK use this Zhihu key.
   ZHIHU_CERT_SHA256: bd8450557cb3965c051f1611d4286a5f029b909cae3de757ec152d0563c3f7fa
@@ -366,7 +366,7 @@ jobs:
             echo
             cat compatibility-work/zhihu-compatibility.md
             echo
-            echo 'Merge only after reviewing the test report. The compatibility manifest workflow publishes the CDN manifest after merge.'
+            echo 'Review the test report before merging. The next module build will include the approved profile.'
           } > compatibility-work/pull-request.md
           gh pr create --base master --head "$branch" \
             --title "Adapt Zhihu $CHANNEL $VERSION_NAME ($VERSION_CODE)" \

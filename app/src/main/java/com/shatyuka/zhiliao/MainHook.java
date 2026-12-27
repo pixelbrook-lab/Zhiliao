@@ -1,10 +1,6 @@
 package com.shatyuka.zhiliao;
 
 import android.app.Application;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.widget.Toast;
 
@@ -29,7 +25,6 @@ public final class MainHook extends XposedModule {
     private String processName;
     private boolean initialized;
     private Application startupApplication;
-    private BroadcastReceiver restartReceiver;
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -94,7 +89,6 @@ public final class MainHook extends XposedModule {
                         initialized = true;
                         Application application = startupApplication;
                         startupApplication = null;
-                        registerRestartReceiver(application);
                         try {
                             if (Helper.packageInfo == null)
                                 Helper.initCompatibility(resolvePreferences(application, getRemotePreferences("zhiliao_preferences")));
@@ -150,22 +144,6 @@ public final class MainHook extends XposedModule {
             return src != null && src.contains("/lspatch/");
         } catch (Throwable ignored) {
             return false;
-        }
-    }
-
-    private void registerRestartReceiver(Application application) {
-        if (restartReceiver != null) return;
-        restartReceiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context context, Intent intent) {
-                if (Helper.ACTION_RESTART_ZHIHU.equals(intent.getAction()))
-                    Helper.doRestart(context);
-            }
-        };
-        try {
-            IntentFilter filter = new IntentFilter(Helper.ACTION_RESTART_ZHIHU);
-            application.registerReceiver(restartReceiver, filter, Helper.RESTART_PERMISSION,
-                    null, Context.RECEIVER_EXPORTED);
-        } catch (Throwable ignored) {
         }
     }
 

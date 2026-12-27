@@ -5,7 +5,8 @@ android {
     namespace = 'com.shatyuka.zhiliao'
     compileSdkVersion 37
     defaultConfig {
-        applicationId "com.shatyuka.zhiliao"
+        // Keep the upstream source namespace, but give Android and module managers a distinct ID.
+        applicationId "com.pixelbrook.zhiliao"
         minSdkVersion 26
         targetSdkVersion 37
         versionCode appVerCode.toInteger()

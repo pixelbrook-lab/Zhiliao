@@ -542,19 +542,19 @@ public class HookTest {
         checkHook(new FullScreen());
     }
 
-    @Test
-    public void domestic1119NewBlockTargetsResolve() throws Throwable {
-        PackageInfo domestic1119 = null;
+    public static ClassLoader requireDomestic1119() {
         for (PackageInfo packageInfo : packageInfos) {
-            if (packageInfo.versionCode == 41910) {
-                domestic1119 = packageInfo;
-                break;
+            if (packageInfo.versionCode == 41910 && "domestic".equals(packageInfo.channel)) {
+                return packageInfo.classLoader;
             }
         }
-        assumeTrue("Zhihu 11.19.0 (41910) fixture not available", domestic1119 != null);
+        throw new org.junit.AssumptionViolatedException("Zhihu 11.19.0 (41910) fixture not available");
+    }
 
-        ClassLoader cl = domestic1119.classLoader;
-        Helper.versionCode = domestic1119.versionCode;
+    @Test
+    public void domestic1119NewBlockTargetsResolve() throws Throwable {
+        ClassLoader cl = requireDomestic1119();
+        Helper.versionCode = 41910;
         Helper.initSharedClasses(cl);
 
         resetState(VIPBanner.class);

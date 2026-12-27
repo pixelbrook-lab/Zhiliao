@@ -1,6 +1,5 @@
 package com.shatyuka.zhiliao;
 
-import android.content.SharedPreferences;
 import android.content.res.Resources;
 
 import org.json.JSONArray;
@@ -8,9 +7,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -18,20 +15,12 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Data-driven compatibility profiles shared by hooks, tests and the module UI.
- *
- * The built-in asset is always the safe fallback. A future updater may install a
- * newer JSON document only after its SHA-256 has been authenticated by the update
- * channel; remote data can select symbols but cannot execute code.
- */
+/** Compatibility profiles bundled in the APK, shared by hooks, tests and the settings UI. */
 public final class CompatibilityRegistry {
-    public static final String REMOTE_CONFIG_KEY = "compatibility_config_json_v1";
     private static final String ASSET_PATH = "compatibility/compatibility-v1.json";
     private static final int SCHEMA_VERSION = 1;
     private static final int MAX_CONFIG_BYTES = 256 * 1024;
@@ -43,47 +32,24 @@ public final class CompatibilityRegistry {
 
     private static Catalog catalog = Catalog.empty();
     private static Profile activeProfile;
-    private static long activeVersionCode = -1;
-    private static String activeChannel = "";
-    private static boolean remoteConfigActive;
-    private static String lastInstallError = "";
 
     private CompatibilityRegistry() {
     }
-    public static synchronized void initialize(Resources resources, SharedPreferences preferences,
-                                               long versionCode) {
-        initialize(resources, preferences, versionCode, "");
-    }
 
-
-    public static synchronized void initialize(Resources resources, SharedPreferences preferences,
-                                               long versionCode, String channel) {
-        Catalog builtIn = readAsset(resources);
-        Catalog selected = builtIn;
-        boolean selectedRemote = false;
-        if (preferences != null) {
-            String remote = preferences.getString(REMOTE_CONFIG_KEY, null);
-            Catalog candidate = parse(remote);
-            if (candidate != null && candidate.revision >= builtIn.revision) {
-                if (candidate.compatibilityUrl.isEmpty())
-                    candidate = candidate.withCompatibilityUrl(builtIn.compatibilityUrl);
-                selected = candidate;
-                selectedRemote = true;
-            }
-        }
-        apply(selected, versionCode, channel, selectedRemote);
+    public static synchronized void initialize(Resources resources, long versionCode, String channel) {
+        apply(readAsset(resources), versionCode, channel);
     }
 
     /** Used by JVM compatibility tests so they consume exactly the shipped profile data. */
     public static synchronized void initialize(InputStream input, long versionCode) {
         Catalog parsed = parse(read(input));
-        apply(parsed == null ? Catalog.empty() : parsed, versionCode, "", false);
+        apply(parsed == null ? Catalog.empty() : parsed, versionCode, "");
     }
 
     /** Used by channel-collision tests where domestic and Play share a version code. */
     static synchronized void initialize(InputStream input, long versionCode, String channel) {
         Catalog parsed = parse(read(input));
-        apply(parsed == null ? Catalog.empty() : parsed, versionCode, channel, false);
+        apply(parsed == null ? Catalog.empty() : parsed, versionCode, channel);
     }
 
     public static synchronized List<String> getSymbolCandidates(String key) {
@@ -120,10 +86,6 @@ public final class CompatibilityRegistry {
         return result;
     }
 
-    public static synchronized String getCompatibilityUrl() {
-        return catalog.compatibilityUrl;
-    }
-
     public static synchronized String getActiveProfileId() {
         return activeProfile == null ? "feature-fallback" : activeProfile.id;
     }
@@ -132,53 +94,9 @@ public final class CompatibilityRegistry {
         return catalog.revision;
     }
 
-    public static synchronized boolean isRemoteConfigActive() {
-        return remoteConfigActive;
-    }
-
-    public static synchronized String getLastInstallError() {
-        return lastInstallError;
-    }
-
-    /**
-     * Installs a future cloud profile after hash verification and full schema validation.
-     * expectedSha256 must come from an authenticated manifest, not from the JSON response.
-     */
-    public static synchronized boolean installRemoteConfig(SharedPreferences preferences,
-                                                           String json, String expectedSha256) {
-        lastInstallError = "";
-        if (preferences == null || json == null || expectedSha256 == null
-                || json.getBytes(StandardCharsets.UTF_8).length > MAX_CONFIG_BYTES) {
-            lastInstallError = "invalid arguments or config size";
-            return false;
-        }
-        Catalog candidate = parse(json);
-        if (candidate == null) {
-            lastInstallError = "schema validation failed";
-            return false;
-        }
-        if (!sha256(json).equalsIgnoreCase(expectedSha256.trim())) {
-            lastInstallError = "SHA-256 mismatch";
-            return false;
-        }
-        if (candidate.revision < catalog.revision) {
-            lastInstallError = "remote revision is older than built-in revision";
-            return false;
-        }
-        if (!preferences.edit().putString(REMOTE_CONFIG_KEY, json).commit()) {
-            lastInstallError = "preferences commit failed";
-            return false;
-        }
-        apply(candidate, activeVersionCode, activeChannel, true);
-        return true;
-    }
-
-    private static void apply(Catalog selected, long versionCode, String channel,
-                              boolean remote) {
+    private static void apply(Catalog selected, long versionCode, String channel) {
         catalog = selected;
-        activeVersionCode = versionCode;
-        activeChannel = channel == null ? "" : channel;
-        remoteConfigActive = remote;
+        String activeChannel = channel == null ? "" : channel;
         activeProfile = null;
         for (Profile profile : selected.profiles) {
             if (versionCode >= profile.minVersionCode && versionCode <= profile.maxVersionCode
@@ -232,7 +150,6 @@ public final class CompatibilityRegistry {
             if (revision < 1)
                 return null;
 
-            String compatibilityUrl = optionalHttpsUrl(root, "compatibilityUrl");
             JSONObject defaultsObject = root.optJSONObject("defaults");
             Map<String, List<String>> defaults = readSymbols(
                     defaultsObject == null ? null : defaultsObject.optJSONObject("symbols"));
@@ -261,7 +178,7 @@ public final class CompatibilityRegistry {
                         readFeatures(item.optJSONObject("features")),
                         readDexRules(item.optJSONObject("dexRules"))));
             }
-            return new Catalog(revision, compatibilityUrl, defaults, defaultFeatures,
+            return new Catalog(revision, defaults, defaultFeatures,
                     defaultDexRules, profiles);
         } catch (Throwable ignored) {
             return null;
@@ -271,17 +188,6 @@ public final class CompatibilityRegistry {
     private static String requiredText(JSONObject object, String key) throws Exception {
         String value = object.getString(key).trim();
         if (value.isEmpty() || value.length() > 100)
-            throw new IllegalArgumentException(key);
-        return value;
-    }
-
-    private static String optionalHttpsUrl(JSONObject object, String key) throws Exception {
-        String value = object.optString(key, "").trim();
-        if (value.isEmpty())
-            return "";
-        if (value.length() > 2048) throw new IllegalArgumentException(key);
-        URI uri = new URI(value);
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null)
             throw new IllegalArgumentException(key);
         return value;
     }
@@ -403,19 +309,6 @@ public final class CompatibilityRegistry {
         }
         return Collections.unmodifiableList(result);
     }
-    private static String sha256(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
-            StringBuilder output = new StringBuilder(digest.length * 2);
-            for (byte item : digest)
-                output.append(String.format(Locale.ROOT, "%02x", item & 0xff));
-            return output.toString();
-        } catch (Throwable ignored) {
-            return "";
-        }
-    }
-
     public static final class DexRule {
         public final String result;
         public final List<String> searchPackages;
@@ -499,29 +392,23 @@ public final class CompatibilityRegistry {
 
     private static final class Catalog {
         final long revision;
-        final String compatibilityUrl;
         final Map<String, List<String>> defaults;
         final Map<String, Boolean> features;
         final Map<String, DexRule> dexRules;
         final List<Profile> profiles;
 
-        Catalog(long revision, String compatibilityUrl, Map<String, List<String>> defaults,
+        Catalog(long revision, Map<String, List<String>> defaults,
                 Map<String, Boolean> features, Map<String, DexRule> dexRules,
                 List<Profile> profiles) {
             this.revision = revision;
-            this.compatibilityUrl = compatibilityUrl;
             this.defaults = defaults;
             this.features = features;
             this.dexRules = dexRules;
             this.profiles = Collections.unmodifiableList(profiles);
         }
 
-        Catalog withCompatibilityUrl(String value) {
-            return new Catalog(revision, value, defaults, features, dexRules, profiles);
-        }
-
         static Catalog empty() {
-            return new Catalog(0, "", Collections.emptyMap(), Collections.emptyMap(),
+            return new Catalog(0, Collections.emptyMap(), Collections.emptyMap(),
                     Collections.emptyMap(), Collections.emptyList());
         }
     }

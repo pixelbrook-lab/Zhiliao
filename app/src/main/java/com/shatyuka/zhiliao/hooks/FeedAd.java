@@ -17,6 +17,7 @@ import com.shatyuka.zhiliao.xposed.XposedBridge;
 import com.shatyuka.zhiliao.xposed.XposedHelpers;
 
 public class FeedAd implements IHook {
+    private FeedFloatAd floatAds;
     static Class<?> BasePagingFragment;
     static Class<?> FeedAdvert;
     static Class<?> ListAd;
@@ -237,10 +238,12 @@ public class FeedAd implements IHook {
         }
 
         FeedList_data = classLoader.loadClass("com.zhihu.android.api.model.FeedList").getField("data");
+        floatAds = new FeedFloatAd(classLoader, Helper.versionCode);
     }
 
     @Override
     public void hook() throws Throwable {
+        floatAds.hook();
         XposedBridge.hookAllMethods(BasePagingFragment, "postRefreshSucceed", new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
