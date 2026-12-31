@@ -1,10 +1,13 @@
 package com.shatyuka.zhiliao.hooks;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
+import android.util.Log;
 import android.widget.Toast;
+import com.shatyuka.zhiliao.CleanupRequest;
 import com.shatyuka.zhiliao.Helper;
 import java.io.File;
-import java.io.FilenameFilter;
+import java.nio.file.Files;
 import java.text.CharacterIterator;
 import java.text.StringCharacterIterator;
 import java.util.regex.Pattern;
@@ -34,83 +37,49 @@ public class Cleaner implements IHook {
         return String.format("%.1f %cB", value / 1024.0, ci.current());
     }
 
-    static class Filter implements FilenameFilter {
-        @Override
-        public boolean accept(File dir, String name) {
-            if (regex_cache == null) {
-                return false;
-            }
-            return regex_cache.matcher(name).find();
+    // Check the original name rules only at the files/ root. Never follow links.
+    static long clean(File root) {
+        File[] files = root.listFiles((dir, name) -> regex_cache != null && regex_cache.matcher(name).matches());
+        long size = 0;
+        if (files != null) {
+            for (File file : files) size += deleteTree(file);
         }
+        return size;
     }
 
-    public static long getFileSize(final File file) {
+    private static long deleteTree(File file) {
+        if (Files.isSymbolicLink(file.toPath())) return 0;
         if (file.isFile()) {
-            return file.length();
+            long size = file.length();
+            return file.delete() ? size : 0;
         }
-        final File[] children = file.listFiles();
+        File[] children = file.listFiles();
+        if (children == null) return 0;
         long size = 0;
-        if (children != null) {
-            for (final File child : children) {
-                size += getFileSize(child);
-            }
-        }
-        return size;
-    }
-
-    public static long getFileSize(final File[] files) {
-        if (files == null) {
-            return 0;
-        }
-        long size = 0;
-        for (File file : files) {
-            size += getFileSize(file);
-        }
-        return size;
-    }
-
-    public static File[] getCacheFiles() {
-        return Helper.context.getFilesDir().listFiles(new Filter());
-    }
-
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    public static long doClean() {
-        File[] files = getCacheFiles();
-        if (files == null) {
-            return 0;
-        }
-        long size = 0;
-        for (File file: files) {
-            try {
-                long fileSize = getFileSize(file);
-                if (file.isDirectory()) {
-                    Helper.deleteDirectory(file);
-                } else {
-                    file.delete();
-                }
-                size += fileSize;
-            } catch (Exception ignored) {
-            }
-        }
+        for (File child : children) size += deleteTree(child);
+        if (!file.delete()) Log.d("Zhiliao", "Cleaner: directory retained");
         return size;
     }
 
     @Override
-    public void init(ClassLoader classLoader) throws Throwable {
-        boolean cleanOnce = Helper.prefs.getBoolean("request_clean_once", false);
-        boolean autoClean = Helper.prefs.getBoolean("switch_autoclean", false);
-        if (Helper.prefs.getBoolean("switch_mainswitch", false) && (autoClean || cleanOnce)) {
-            String size = Cleaner.humanReadableByteCount(Cleaner.doClean());
-            if (cleanOnce) {
-                Helper.prefs.edit().remove("request_clean_once").apply();
-            }
-            if (cleanOnce || !Helper.prefs.getBoolean("switch_silenceclean", false)) {
-                Toast.makeText(Helper.context, "共清理 " + size + " 临时文件", Toast.LENGTH_SHORT).show();
-            }
+    public void init(ClassLoader classLoader) {
+        CleanupRequest.Action action = CleanupRequest.next(Helper.prefs, () ->
+                Helper.context.getSharedPreferences("zhiliao_cleanup", Context.MODE_PRIVATE));
+        if (action == CleanupRequest.Action.NONE) return;
+        if (action == CleanupRequest.Action.UNSAVED) {
+            Log.w("Zhiliao", "Cleaner: unable to persist request, skipped");
+            Toast.makeText(Helper.context, "知了：未能记录清理请求，本次已跳过", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long bytes = clean(Helper.context.getFilesDir());
+        Log.i("Zhiliao", "Cleaner: " + action + ", removed " + bytes + " bytes");
+        if (action != CleanupRequest.Action.SILENT) {
+            Toast.makeText(Helper.context, "共清理 " + humanReadableByteCount(bytes) + " 临时文件",
+                    Toast.LENGTH_SHORT).show();
         }
     }
 
     @Override
-    public void hook() throws Throwable {
+    public void hook() {
     }
 }

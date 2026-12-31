@@ -12,7 +12,6 @@ import android.content.res.Resources;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.security.MessageDigest;
@@ -139,30 +138,6 @@ public class Helper {
 
     public static boolean getDarkMode() {
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    public static boolean deleteDirectory(File dirFile) {
-        if (!dirFile.exists() || !dirFile.isDirectory()) {
-            return false;
-        }
-        boolean result;
-        File[] files = dirFile.listFiles();
-        if (files != null) {
-            for (File file : files) {
-                if (file.isFile()) {
-                    result = new File(file.getAbsolutePath()).delete();
-                    if (!result) return false;
-                } else if (file.isDirectory()) {
-                    result = deleteDirectory(file.getAbsolutePath());
-                    if (!result) return false;
-                }
-            }
-        }
-        return dirFile.delete();
-    }
-
-    public static boolean deleteDirectory(String filePath) {
-        return deleteDirectory(new File(filePath));
     }
 
     public static void toast(CharSequence text, int duration) {

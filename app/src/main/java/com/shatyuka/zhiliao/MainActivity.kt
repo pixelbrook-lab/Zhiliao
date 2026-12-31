@@ -439,8 +439,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestOneTimeClean() {
-        preferences.edit { putBoolean(KEY_CLEAN_ONCE, true) }
-        Toast.makeText(this, R.string.clean_requested, Toast.LENGTH_LONG).show()
+        val saved = runCatching { CleanupRequest.submit(preferences) }.getOrDefault(false)
+        val message = if (saved) R.string.clean_requested else R.string.clean_request_failed
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun isValidRegex(value: String): Boolean {
@@ -591,7 +592,6 @@ class MainActivity : ComponentActivity() {
 
         private const val PREFS = "module_settings"
         private const val KEY_MASTER = "switch_mainswitch"
-        private const val KEY_CLEAN_ONCE = "request_clean_once"
         private const val GITHUB_URL = "https://github.com/pixelbrook-lab/Zhiliao"
 
         private val AD_OPTIONS = listOf(

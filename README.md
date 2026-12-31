@@ -34,6 +34,14 @@
 
 ## 主要功能
 
+### 临时文件清理
+
+开启总开关后，在「临时文件」里点「请求清理」，再彻底退出并重新启动知乎。多次点击合并为一次。自动清理每次冷启动都会执行，静默开关只影响自动清理的结果提示。
+
+从 `custom.13` 起，模块设置页为每次请求生成新编号。知乎主进程读取 Vector 的只读设置，在自己的私有目录中记录已接收的编号，再执行清理。旧版可能已完成删除却未能清除标记，升级时会忽略旧标记。如果旧请求还没执行，升级后请重新点击。执行中断后也需重新请求。清除知乎应用数据会同时清除已接收的编号。
+
+清理范围仍限于知乎私有 `files` 目录下名称为日期（`YYYY-MM-DD`）、整数或 32 位十六进制串的文件和目录。清理时跳过符号链接，只统计删除成功的文件字节数。
+
 ### 首页浮层广告
 
 「广告与启动」里的「移除信息流广告」同时控制首页图片浮层、第二屏浮层、透明视频和右下角广告挂件。知乎国内版 `11.19.0 (41910)` 的两条加载路径都在分发 `AdFeedFloat` 时清除首页素材，保留搜索字段和原有回调。已有缓存会在 `initData(String)` 处按接收类和广告位名称匹配，让知乎走无广告分支。此功能与底部悬浮推荐条、搜索页活动浮标分别控制。
@@ -90,14 +98,14 @@ Android 16 模拟器上用本地构造的广告数据对比过 `custom.11` 和 `
 ## 安装与使用
 
 ### 方式一：Root / Vector / LSPosed 用户
-1. 从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载 `Zhihu_11.19.0_41910_official.apk`（如手机已有对应官方版可跳过）与 `Zhiliao_<版本>.apk`。
+1. 保留已安装的官方知乎，从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载独立模块 `Zhiliao_<版本>.apk`。已安装 `custom.12` 的用户可直接覆盖升级。
 2. 在 Vector / LSPosed（需支持 libxposed API 102）中启用「知了·独立版」，作用域仅勾选知乎 `com.zhihu.android`。
 3. 如通过 ADB 安装模块或知乎，**建议附加 `--no-incremental`** 以避免部分 ROM 增量挂载（`incfs`）导致框架跳过注入。
 4. 打开「知了·独立版」开启总开关与所需选项，强停并重启知乎即可生效。
 
 ### 方式二：非 Root 免管理器一体包
 1. 需要 Android 9 或以上、支持 `arm64-v8a` 的设备。若已装官方知乎，两者签名不同，无法直接覆盖。切换前请备份草稿等本地数据并确认能重新登录，卸载会清除原应用数据。
-2. 从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载文件名以 `_lspatch.apk` 结尾的一体包。已装本项目同签名旧版一体包的用户可以直接尝试覆盖安装。
+2. 从 [GitHub Releases](https://github.com/pixelbrook-lab/Zhiliao/releases) 下载文件名以 `_lspatch.apk` 结尾的一体包。[custom.12](https://github.com/pixelbrook-lab/Zhiliao/releases/tag/v26.12.15-custom.12) 提供一体包，`custom.13` 只更新独立模块。已装本项目同签名旧版一体包的用户可以直接尝试覆盖安装。
 3. 一体包内置知了和预设，无需另装管理器或模块。后续升级请手动下载新版一体包。
 
 ---
@@ -127,7 +135,7 @@ python3 scripts/verify_module.py app/build/outputs/apk/release/Zhiliao_*.apk --a
 
 ```bash
 java -jar lspatch-v1.2-492-release.jar Zhihu_11.19.0_41910_official.apk \
-  -m Zhiliao_26.12.15-custom.12.apk \
+  -m Zhiliao_26.12.15-custom.13.apk \
   -l 2 \
   -k <keystore.jks> <storePass> <alias> <keyPass> \
   -f -o output/
